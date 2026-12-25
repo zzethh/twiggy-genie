@@ -27,4 +27,4 @@ Hackathon project (India AI Open, Round 2): a food-ordering commerce API, a remo
 No secrets in git (`.env` is ignored, keep `.env.example` current). Tokens are random and stored hashed. Passwords use argon2.
 
 ## Git
-Identity is `zzethh` / `m25csa032@iitj.ac.in` (already configured globally). Do not change it, do not force push, do not amend published history, no emojis, and no AI attribution or co-author trailers in commits (user rule, overrides tool defaults). Small focused commits after tested milestones. The GitHub repo must be public and created after the brief unlocks; no remote is configured until the user creates it.
+Identity is `zzethh` / `m25csa032@iitj.ac.in` (already configured globally). Do not change it, do not force push, do not amend published history, no emojis, and no AI attribution or co-author trailers in commits (user rule, overrides tool defaults). Small focused commits after tested milestones. Remote: `origin` = git@github.com:zzethh/twiggy-genie.git (must be public per the brief). Push tested milestones, never force.

@@ -45,7 +45,7 @@ See `.env.example`. Nothing is required yet for Phase 1 (DATABASE_URL empty mean
 None known.
 
 ## Known risks
-- GitHub: no remote exists and `gh` is not logged in. The SSH key can push but cannot create repos. The brief says the repo must be public and created after the brief unlocks. Nothing is pushed; all commits are local.
+- GitHub: remote `origin` = git@github.com:zzethh/twiggy-genie.git (pushed, in sync). Visibility not verified from here (`gh` not logged in); the brief requires it to be public.
 - No LLM key yet (needed Phase 3). No hosting accounts yet (container host + hosted Postgres, Phase 4). Docker unusable here.
 - Prices differ a lot by city (Chennai cheapest dish is Rs 184; Bengaluru/Pune max Rs 409), so some intents (e.g. "dessert under 150" in Chennai-like conditions) may be infeasible; agent must refuse or offer alternatives.
 - Duplicate dish names (882 extra rows over 739 repeated names) make "add the paneer biryani" ambiguous; agent must pick by dish id.
@@ -57,7 +57,7 @@ None known.
 `cd backend && ../.venv/bin/python -m pytest -q` -> 111 passed, 0 failed, 0 skipped (about 45 s). Runs against a throwaway embedded Postgres, needs no network or API keys. Per file: seed 7, auth/profile 11, catalog/filters 17, safety matrix 20, cart 11, isolation 4, orders (confirmation, reconfirm, idempotency, atomicity, simulator) 34, concurrency 5, health 2. Mutation check: removing the row locks makes 3 of the 5 concurrency tests fail; the other 2 are still protected by the unique constraint on `orders.confirmation_id`.
 
 ## Last completed commit
-See `git log --oneline -1`. All local, none pushed.
+See `git log --oneline -1`. Pushed to origin/main.
 
 ## Next exact steps
 1. Phase 2: `backend/app/mcp/server.py` using FastMCP (`mcp>=1.10,<2`), `stateless_http=True`, mounted at `/mcp` in the same app; bearer auth reusing `security.auth` token lookup.
