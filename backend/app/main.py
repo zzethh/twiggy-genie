@@ -1,26 +1,47 @@
 import logging
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 from sqlalchemy import text
+from starlette.routing import Route
 
+from app.config import settings
 from app.db import engine, init_db
 from app.errors import install_error_handlers
+from app.mcp.client import BackendClient
+from app.mcp.server import MCP_PATH, build_asgi_app
 from app.routes import auth, cart, catalog, orders
 
 logging.basicConfig(level=logging.INFO)
 
 
+def _make_backend() -> BackendClient:
+    if settings.commerce_api_base_url:
+        return BackendClient(base_url=settings.commerce_api_base_url)
+    # Same process, but still through the public HTTP interface (no service or database imports in app.mcp).
+    return BackendClient(transport=httpx.ASGITransport(app=app))
+
+
+mcp_backend: BackendClient
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
-    yield
+    async with mcp.session_manager.run():
+        yield
+    await mcp_backend.aclose()
 
 
-app = FastAPI(title="Twiggy Commerce API", lifespan=lifespan)
+app = FastAPI(title="Twiggy Commerce API + MCP", lifespan=lifespan)
 install_error_handlers(app)
 for module in (auth, catalog, cart, orders):
     app.include_router(module.router)
+
+mcp_backend = _make_backend()
+mcp, mcp_asgi = build_asgi_app(mcp_backend)
+app.router.routes.append(Route(MCP_PATH, mcp_asgi))  # exactly /mcp, Streamable HTTP
 
 
 @app.get("/health")
