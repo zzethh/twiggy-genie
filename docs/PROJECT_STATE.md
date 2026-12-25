@@ -1,25 +1,26 @@
 # Project State
 
 ## Current milestone
-Phase 1 (commerce backend) complete and tested locally. Next: Phase 2 (guardrail hardening + MCP server at `/mcp`).
+Phase 2 (MCP server) complete and tested. Next: Phase 3 (agent loop, SSE streaming, Genie UI).
 
 ## Completed work
 - Phase 0: scaffolding, dataset, tooling.
-- Phase 1: models, idempotent seed (`python -m app.seed`), signup/login/profile/address, `/api/eval/token`, restaurant/dish search (cuisine, veg, price, rating, ETA, diet and allergen safety), menus, single-restaurant carts with versioning, pricing in integer paise, preview -> confirmation -> atomic placement, renewed confirmation above Rs 2,000 or over budget, idempotency keys, order simulator (lazy, time-based), tracking, cancellation, structured errors.
-- Verified over real HTTP with uvicorn against embedded Postgres: signup token, search, cart, preview, over-budget second stage, allergen rejection.
+- Phase 1: commerce backend (auth, search, cart, preview/confirmation, atomic placement, reconfirmation, simulator).
+- Phase 2: `/mcp` Streamable HTTP server (stateless) in the same app, eight tools with typed output schemas, HTTP-level bearer gate, per-request token forwarding, structured errors, no automatic retries, indeterminate-order handling, `unverified_allergens` surfaced. Verified with the official Python client (tests) and independently with the MCP Inspector CLI against a separately started server (tools/list, add_to_cart, 401 without token, preview, two-stage place_order creating a real order).
 
 ## In-progress work
 None.
 
 ## Remaining work
-- Phase 2: MCP server (8 tools, typed schemas, same bearer token), MCP tests with a real client, review that tool outputs are bounded/structured.
-- Phase 3: agent loop, SSE streaming, Genie UI.
+- Phase 3: agent loop over the MCP tools, SSE streaming, Genie UI (chat, tool trace, live cart); enforce real user consent turns (preview -> yes -> place; second yes for reconfirmation).
 - Phase 4: evals (>=25 intents), ARCHITECTURE.md, deployment, README results.
 
 ## Architecture decisions
 - Modular monolith: one FastAPI app serves REST, `/mcp` (FastMCP streamable HTTP mounted in-app) and later the built frontend. Rejected: separate MCP service, extra deploy and auth surface with no benefit.
 - Python/FastAPI + SQLAlchemy 2 on Postgres. Dev/tests use embedded Postgres (pgserver) so concurrency tests (double place_order) run on real Postgres semantics; prod uses hosted Postgres (Neon). Rejected SQLite: different locking. Rejected Alembic for now: `create_all` plus idempotent seed is enough at this scale.
 - `mcp>=1.10,<2` (1.30 installed). 2.x renamed FastMCP and changed APIs; 1.x supports output schemas and Streamable HTTP.
+- MCP package lives in `backend/app/mcp/` (not a top-level `mcp_server/`). It imports no services/models/db; main.py wires it to the REST API through an in-process `httpx.ASGITransport` (or `COMMERCE_API_BASE_URL`). Stateless Streamable HTTP so no session can hold an identity. Rejected: separate MCP process/port (second deployable, no gain), direct service imports (would bypass the API boundary).
+- Tool design: money in rupees; `add_to_cart` has `mode` add/set/clear because only eight tools are allowed and "make it two" and switching restaurants need cart edits; errors are `isError` results with JSON text (the SDK validates `Annotated[CallToolResult, Model]` errors against the success schema, so structured error content was not possible). No auto `Idempotency-Key` on place_order: a reused confirmation must be rejected, recovery is `track_order`.
 - Frontend: Vite + React + TS + Tailwind (static SPA). Rejected Next.js: no SSR need.
 - Agent: small hand-written tool-calling loop over an OpenAI-compatible endpoint, calling the same MCP tools. Rejected LangGraph/Agents SDK: more surface than the loop needs.
 - Hosting must support long-lived HTTP streaming: container host (Render/Fly/Railway) + Neon. Rejected Vercel serverless for the API/MCP.
@@ -45,21 +46,27 @@ See `.env.example`. Nothing is required yet for Phase 1 (DATABASE_URL empty mean
 None known.
 
 ## Known risks
-- GitHub: remote `origin` = git@github.com:zzethh/twiggy-genie.git (pushed, in sync). Visibility not verified from here (`gh` not logged in); the brief requires it to be public.
+- GitHub: remote `origin` = git@github.com:zzethh/twiggy-genie.git (pushed, in sync). Repo is public (GitHub API reports private=false).
 - No LLM key yet (needed Phase 3). No hosting accounts yet (container host + hosted Postgres, Phase 4). Docker unusable here.
 - Prices differ a lot by city (Chennai cheapest dish is Rs 184; Bengaluru/Pune max Rs 409), so some intents (e.g. "dessert under 150" in Chennai-like conditions) may be infeasible; agent must refuse or offer alternatives.
 - Duplicate dish names (882 extra rows over 739 repeated names) make "add the paneer biryani" ambiguous; agent must pick by dish id.
 - `/api/eval/token` has no rate limit (by contract it is open).
 - Second-stage confirmation: the backend only enforces the two-call protocol. The agent/MCP layer must put a real user turn between the two calls.
 - Dev DB has no migrations; a model change requires deleting `backend/.pgdata`.
+- MCP tool errors read `Error executing tool X: {json}` (SDK prefix); clients must find the JSON after the first `{`.
+- The MCP layer cannot prove human consent; Phase 3's agent must put a real user turn before `place_order` and before the second-stage call.
+- Hidden tests may expect different tool argument names than ours (the brief only fixes tool names); a mismatch would surface as validation errors.
+- DNS-rebinding/Host pinning disabled in the MCP transport (bearer auth only).
 
 ## Test status
-`cd backend && ../.venv/bin/python -m pytest -q` -> 111 passed, 0 failed, 0 skipped (about 45 s). Runs against a throwaway embedded Postgres, needs no network or API keys. Per file: seed 7, auth/profile 11, catalog/filters 17, safety matrix 20, cart 11, isolation 4, orders (confirmation, reconfirm, idempotency, atomicity, simulator) 34, concurrency 5, health 2. Mutation check: removing the row locks makes 3 of the 5 concurrency tests fail; the other 2 are still protected by the unique constraint on `orders.confirmation_id`.
+`cd backend && ../.venv/bin/python -m pytest -q tests` -> 166 passed, 0 failed, 0 skipped (about 110 s). 111 are the Phase 1 tests (unchanged); 55 are new MCP tests: protocol 5, auth 6, tools 14, safety 7, orders 9, failure injection with a stub backend 11, prompt injection 3. MCP tests use a real uvicorn server, the official `mcp` client over Streamable HTTP, the real backend and real (embedded) Postgres; the failure tests put the real MCP server in front of a stub backend.
+Mutation checks: adding one retry on unknown-outcome failures breaks 3 tests; opening the auth gate breaks 2.
+Also verified manually with the MCP Inspector CLI against a standalone uvicorn process.
 
 ## Last completed commit
 See `git log --oneline -1`. Pushed to origin/main.
 
 ## Next exact steps
-1. Phase 2: `backend/app/mcp/server.py` using FastMCP (`mcp>=1.10,<2`), `stateless_http=True`, mounted at `/mcp` in the same app; bearer auth reusing `security.auth` token lookup.
-2. Tools `search_restaurants get_menu add_to_cart view_cart preview_order place_order track_order cancel_order` as thin wrappers over `services/*`, with pydantic input and output models and the second-stage `reconfirm_total_paise` argument on `place_order`.
-3. Tests with the MCP Python client over Streamable HTTP (auth, isolation, confirmation flow, injected descriptions never returned).
+1. Phase 3 agent: OpenAI-compatible tool-calling loop in `backend/app/agent/` using the MCP client against `/mcp` with the user's token; state machine that blocks `place_order` unless the last user message is an explicit yes to the current preview; one clarifying question when ambiguous.
+2. SSE endpoint for streaming replies and tool trace; Vite + React + TS frontend with chat, tool trace, live cart.
+3. Needs from the user: an LLM API key (free tier) set in `.env`.

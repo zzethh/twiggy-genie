@@ -2,7 +2,7 @@
 
 Order food from any AI assistant, over MCP. A commerce API, a remote MCP server and the Genie web agent.
 
-**Status: Phase 1 (commerce backend) is built and tested. The MCP server, Genie agent, web UI, evals and deployment are not built yet.** See `docs/PROJECT_STATE.md` for exact status.
+**Status: the commerce backend (Phase 1) and the MCP server (Phase 2) are built and tested. The Genie agent, web UI, evals and deployment are not built yet.** See `docs/PROJECT_STATE.md` for exact status.
 
 ## Phase 1 architecture
 
@@ -81,6 +81,51 @@ A cart edit, a newer preview, a price change, a closed restaurant, an unavailabl
 
 **Trust boundary.** The backend proves a valid, current confirmation exists for exactly this cart. It cannot prove a human meant it: any authenticated client can call both endpoints. The MCP server and agent (Phase 2/3) must obtain explicit user consent before calling `POST /orders`, and again before the second stage.
 
+## MCP server (`/mcp`)
+
+Streamable HTTP, stateless, served by the same app and port as the REST API (`app/mcp/`). It never touches the database: every tool calls the commerce REST API (in-process through its HTTP interface by default, or a remote one if `COMMERCE_API_BASE_URL` is set).
+
+```bash
+cd backend && ../.venv/bin/python -m uvicorn app.main:app --port 8000     # REST on /api, MCP on /mcp
+TOKEN=$(curl -s -X POST localhost:8000/api/eval/token -H 'content-type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+
+# MCP Inspector (any MCP client works the same way: URL + bearer header)
+npx @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http \
+  --header "Authorization: Bearer $TOKEN" --method tools/list
+```
+
+For Claude Desktop / Cursor, add a remote server with URL `http://localhost:8000/mcp` and header `Authorization: Bearer <token>` (use an `mcp-remote` style bridge if your client only speaks stdio). Tokens come from `POST /api/eval/token` or signup/login; they are never a tool argument and no tool returns one.
+
+**Authentication.** A missing or invalid bearer token is rejected with HTTP 401 before MCP processing. Tools read the token from the request they are serving and pass it to the commerce API on that one call; there is no shared client state or session identity, so concurrent users cannot cross over.
+
+| Tool | Arguments | Returns (typed `outputSchema`) | Backend call |
+|---|---|---|---|
+| `search_restaurants` | `query? cuisine? dish? veg_only? max_price(₹)? min_rating? max_eta_minutes? include_closed? limit` | restaurants, total, `safety` | `GET /api/restaurants`, `/api/me` |
+| `get_menu` | `restaurant_id`, `safe_only=true` | dishes (with `safe_for_user`), `hidden_unsafe_count`, `safety` | `GET /api/restaurants/{id}/menu` |
+| `add_to_cart` | `dish_id?`, `quantity`, `mode` = `add` / `set` (0 removes; "make it two") / `clear` | cart | `/api/cart*` |
+| `view_cart` | none | cart | `GET /api/cart` |
+| `preview_order` | none | `confirmation_id`, items, `total`, ETA, `requires_reconfirmation`, `safety`, `next_step` | `POST /api/orders/preview` |
+| `place_order` | `confirmation_id`, `reconfirm_total?` (₹) | order (`order_id`, status, items, total) | `POST /api/orders` |
+| `track_order` | `order_id?` (omit: 5 most recent) | order or recent orders | `GET /api/orders[/{id}]` |
+| `cancel_order` | `order_id` | order | `POST /api/orders/{id}/cancel` |
+
+Money in tool results is rupees. Ids are validated (`[A-Za-z0-9_-]`) so they cannot alter the request path. Success returns structured content; failure is `isError: true` with text `Error executing tool <name>: {"success": false, "error": {"code", "message", "retryable", "details"}}`. Codes are the backend's (`DISH_NOT_SAFE`, `CART_RESTAURANT_MISMATCH`, `STALE_PREVIEW`, `PRICE_CHANGED`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_ALREADY_USED`, `RECONFIRMATION_REQUIRED`, `RESTAURANT_CLOSED`, ...) plus `BACKEND_UNAVAILABLE`, `BACKEND_TIMEOUT`, `ORDER_STATUS_INDETERMINATE`.
+
+**Safety behaviour**
+- Diet, allergens, prices, ownership and confirmation are enforced by the backend; MCP adds nothing that could override a rejection.
+- `safety` on search, menu and preview lists what was checked. Allergen terms no dish has data for (for example `sesame`) come back in `unverified_allergens` with `status: "unverified_allergens"` and a warning; results are never presented as verified for them.
+- Restaurant and dish text is untrusted data. Restaurant descriptions (where the dataset's injections live) are never returned; names are returned as plain data and trigger nothing.
+- `place_order` is never retried by the server. If the outcome is unknown (timeout, connection reset) it returns `ORDER_STATUS_INDETERMINATE`; call `track_order` without an id to see whether the order exists before trying again.
+- Switching restaurant requires an explicit `add_to_cart(mode="clear")`; nothing is cleared silently.
+
+**Consent responsibility.** MCP tool calls carry no proof that a human agreed. The server enforces what it can prove (a valid, unexpired, unconsumed confirmation bound to this exact cart and price, and the two-call protocol above Rs 2,000 or over budget). The client or agent must obtain an explicit yes to the preview before `place_order`, and a separate yes to the quoted total before the second call. The server instructions and each tool description say so; Phase 3's agent will enforce it with a real user turn.
+
+```bash
+cd backend && ../.venv/bin/python -m pytest -q tests        # everything (REST + MCP); MCP tests start a real server and use the official client
+../.venv/bin/python -m pytest -q tests/test_mcp_*.py        # MCP only
+```
+
 ## Decisions and assumptions
 
 - Single-restaurant cart; adding from another restaurant fails with `CART_RESTAURANT_MISMATCH` instead of silently clearing.
@@ -95,6 +140,7 @@ A cart edit, a newer preview, a price change, a closed restaurant, an unavailabl
 
 ## Known limitations
 
-- Not built yet: MCP server, agent, UI, evals, deployment, ARCHITECTURE.md.
+- Not built yet: agent, UI, evals, deployment, ARCHITECTURE.md.
+- MCP transport security (Host/Origin pinning) is off because callers authenticate with bearer tokens; add it if you ever accept cookie-based browser callers.
 - `POST /api/eval/token` is unauthenticated by design and can be switched off with `EVAL_TOKEN_ENABLED=false`; there is no rate limiting.
 - No schema migrations: tables come from `create_all`, so a model change needs a fresh database.
