@@ -41,6 +41,8 @@ def clean_user_data():
 def restore_catalogue():
     """Use in tests that edit restaurants/dishes; reloads the dataset afterwards."""
     yield
+    with engine.begin() as conn:  # seeding leaves availability alone (operational state), so reset it here
+        conn.execute(text("UPDATE dishes SET is_available = true"))
     with SessionLocal() as session:
         seed(session)
 
