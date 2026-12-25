@@ -11,5 +11,11 @@ class Settings(BaseSettings):
     llm_model: str = ""
     public_base_url: str = "http://localhost:8000"
 
+    # Commerce rules. Money is integer paise everywhere internally.
+    confirmation_ttl_seconds: int = 300
+    high_value_threshold_paise: int = 200_000  # orders strictly above this need a second confirmation
+    courier_speed_kmph: float = 20.0
+    order_step_seconds: int = 30  # simulator: time spent in each lifecycle stage
+
 
 settings = Settings()
