@@ -7,6 +7,7 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from app.config import settings
 
 log = logging.getLogger("twiggy.db")
+logging.getLogger("pgserver").setLevel(logging.WARNING)
 _embedded_server = None
 
 

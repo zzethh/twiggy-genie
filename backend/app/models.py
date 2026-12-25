@@ -18,7 +18,8 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     name: Mapped[str] = mapped_column(String(120), default="")
     diet: Mapped[str] = mapped_column(String(20), default="nonveg")  # veg | jain | eggetarian | nonveg
-    allergens: Mapped[list] = mapped_column(JSON, default=list)
+    allergens: Mapped[list] = mapped_column(JSON, default=list)  # canonical, matched against dish data
+    unverified_allergens: Mapped[list] = mapped_column(JSON, default=list)  # terms no dish has data for
     default_budget_paise: Mapped[int | None] = mapped_column(Integer, nullable=True)
     city: Mapped[str] = mapped_column(String(60))
     address_text: Mapped[str] = mapped_column(String(300), default="")
