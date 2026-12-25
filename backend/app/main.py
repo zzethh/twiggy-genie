@@ -11,7 +11,8 @@ from app.db import engine, init_db
 from app.errors import install_error_handlers
 from app.mcp.client import BackendClient
 from app.mcp.server import MCP_PATH, build_asgi_app
-from app.routes import auth, cart, catalog, orders
+from app.agent.service import build_agent
+from app.routes import agent as agent_routes, auth, cart, catalog, orders
 
 logging.basicConfig(level=logging.INFO)
 
@@ -36,12 +37,13 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Twiggy Commerce API + MCP", lifespan=lifespan)
 install_error_handlers(app)
-for module in (auth, catalog, cart, orders):
+for module in (auth, catalog, cart, orders, agent_routes):
     app.include_router(module.router)
 
 mcp_backend = _make_backend()
 mcp, mcp_asgi = build_asgi_app(mcp_backend)
 app.router.routes.append(Route(MCP_PATH, mcp_asgi))  # exactly /mcp, Streamable HTTP
+app.state.agent = build_agent(app, settings)
 
 
 @app.get("/health")
