@@ -2,7 +2,7 @@
 
 Order food from any AI assistant, over MCP. A commerce API, a remote MCP server and the Genie web agent.
 
-**Status: the commerce backend (Phase 1) and the MCP server (Phase 2) are built and tested. The Genie agent, web UI, evals and deployment are not built yet.** See `docs/PROJECT_STATE.md` for exact status.
+**Status: the commerce backend (Phase 1), the MCP server (Phase 2) and the Genie agent API (Phase 3) are built and tested. The web UI, the 25-intent eval run, ARCHITECTURE.md and deployment are not done yet.** See `docs/PROJECT_STATE.md` for exact status.
 
 ## Phase 1 architecture
 
@@ -126,6 +126,54 @@ cd backend && ../.venv/bin/python -m pytest -q tests        # everything (REST +
 ../.venv/bin/python -m pytest -q tests/test_mcp_*.py        # MCP only
 ```
 
+## Genie agent (`POST /api/agent/chat`)
+
+A conversational layer over the **MCP server** (it uses the same eight tools, over the real protocol, with the user's own token). No UI yet.
+
+```bash
+curl -s -X POST localhost:8000/api/agent/chat -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"message":"order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian"}'
+# -> {"session_id", "message", "intent", "recommendations", "cart", "order_preview", "order", "requires_confirmation",
+#     "warnings", "next_actions", "tool_calls" (readable trace), "interpreter"}
+curl -s -X POST localhost:8000/api/agent/chat -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"session_id":"<from above>","message":"yes"}'
+```
+
+**How it decides.** Language understanding is the only thing delegated. Everything with consequences is code:
+
+| Decision | Made by |
+|---|---|
+| What the user asked for (intent, budget, spice, quantity, "the second one") | an interpreter: rule-based reader by default, or an LLM; the output is validated either way |
+| Which restaurants and dishes qualify, in what order | `ranking.py`: hard filters first (diet and allergens from the shop, extra allergens from the chat, budget as an order total, ETA, spice, rating, availability), then a fixed weighted score; deterministic tie-break |
+| Ask or act | code: no searchable constraint at all, or "which item?" when a reference can't be resolved, gets exactly one question and no tool calls; a clear request is acted on |
+| Whether the user agreed to place an order | `consent.py`: only a bare, unconditional yes ("yes", "confirm", "go ahead and place the order") given while a preview is waiting. "looks good", "what's the total?", "maybe", "yes but cheaper" are not consent |
+| Calling `place_order` | the gateway refuses it unless it holds a `Consent` for that exact `confirmation_id`; consent is single-use |
+| Orders above ₹2,000 or over budget | after the first yes the shop replies `RECONFIRMATION_REQUIRED`; the agent quotes the total and needs a second, separate yes, then sends `reconfirm_total` |
+
+**The model never sees shop data.** It receives the user's message and a tiny state summary (option numbers and dish names with symbols stripped). Restaurant text, tool results, confirmation ids and tokens never reach it, and every reply that matters (options, preview, confirmation request, success, failure) is fixed wording filled with backend facts. A model reply is parsed as JSON into a fixed schema; an invalid reply is retried once and then replaced by the rule-based reader. Numbers the user did not write (price, quantity, time, option number) are discarded from model output. There is no "confirm" intent and the model cannot name a tool.
+
+**Failure behaviour.** A shop outage is reported as an outage, never as "no results". If `place_order`'s answer is lost the agent never retries: it calls `track_order`, reports an order that did go through, or says it could not confirm. A yes to an expired or stale preview (cart edited elsewhere, price changed, restaurant closed) produces a fresh preview or an explanation, never an order.
+
+**No results is honest.** The dataset has dishes that do not exist in some cities (for example no chicken biryani in Delhi or Pune) and no soy-free Chinese dish anywhere. The agent says so and offers clearly labelled closest alternatives that still respect diet, allergens, budget and time; it never adds them to the cart on its own.
+
+Configuration (`.env.example`):
+
+```dotenv
+LLM_PROVIDER=rules      # default: no model, fully offline. Or: openai | ollama
+LLM_BASE_URL=           # openai: any OpenAI-compatible /v1 base (Groq, OpenRouter, Gemini's OpenAI mode...). ollama: http://localhost:11434
+LLM_MODEL=
+LLM_API_KEY=
+LLM_TIMEOUT_SECONDS=20
+```
+
+Free-tier quotas, model names and terms change; check your provider. The `mock` provider exists for tests only and cannot be selected through configuration.
+
+**What was and was not verified.** All 165 agent tests run offline against the real MCP server, backend and Postgres; the model path is exercised with a scripted test double and the OpenAI-compatible/Ollama providers with a mocked HTTP transport. **No real LLM has been called** (no key was available), so model-quality behaviour is untested; the rule-based reader is what ran in every end-to-end conversation. Sessions are in memory (one process, 30-minute expiry): a restart loses conversations, never orders.
+
+```bash
+cd backend && ../.venv/bin/python -m pytest -q tests/test_agent_*.py
+```
+
 ## Decisions and assumptions
 
 - Single-restaurant cart; adding from another restaurant fails with `CART_RESTAURANT_MISMATCH` instead of silently clearing.
@@ -140,7 +188,8 @@ cd backend && ../.venv/bin/python -m pytest -q tests        # everything (REST +
 
 ## Known limitations
 
-- Not built yet: agent, UI, evals, deployment, ARCHITECTURE.md.
+- Not built yet: web UI, SSE streaming, the 25-intent eval run, deployment, ARCHITECTURE.md.
+- `/api/agent/chat` has no rate limit; conversation state is in memory.
 - MCP transport security (Host/Origin pinning) is off because callers authenticate with bearer tokens; add it if you ever accept cookie-based browser callers.
 - `POST /api/eval/token` is unauthenticated by design and can be switched off with `EVAL_TOKEN_ENABLED=false`; there is no rate limiting.
 - No schema migrations: tables come from `create_all`, so a model change needs a fresh database.

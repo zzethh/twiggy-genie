@@ -1,19 +1,18 @@
 # Project State
 
 ## Current milestone
-Phase 2 (MCP server) complete and tested. Next: Phase 3 (agent loop, SSE streaming, Genie UI).
+Phase 3 (agent API) complete and tested offline. Next: Phase 4 (Genie UI with streaming, 25-intent eval run, ARCHITECTURE.md, deployment).
 
 ## Completed work
-- Phase 0: scaffolding, dataset, tooling.
-- Phase 1: commerce backend (auth, search, cart, preview/confirmation, atomic placement, reconfirmation, simulator).
-- Phase 2: `/mcp` Streamable HTTP server (stateless) in the same app, eight tools with typed output schemas, HTTP-level bearer gate, per-request token forwarding, structured errors, no automatic retries, indeterminate-order handling, `unverified_allergens` surfaced. Verified with the official Python client (tests) and independently with the MCP Inspector CLI against a separately started server (tools/list, add_to_cart, 401 without token, preview, two-stage place_order creating a real order).
+- Phase 0-2: scaffold, commerce backend, MCP server (see earlier commits; 166 tests).
+- Phase 3: `backend/app/agent/` + `POST /api/agent/chat`. Interpreter (rules reader by default; OpenAI-compatible / Ollama provider optional; invalid model output falls back to rules), deterministic ranking and filtering, consent gate in code, allowlisted MCP gateway (own worker task per turn), session store with ownership, multi-turn constraint memory, option references ("the second one"), quantity edits, remove, swap for something less spicy, view/clear cart, order status and cancel, two-stage confirmation above Rs 2,000 or over budget, indeterminate-placement recovery without retry, labelled alternatives when nothing fits.
 
 ## In-progress work
 None.
 
 ## Remaining work
-- Phase 3: agent loop over the MCP tools, SSE streaming, Genie UI (chat, tool trace, live cart); enforce real user consent turns (preview -> yes -> place; second yes for reconfirmation).
-- Phase 4: evals (>=25 intents), ARCHITECTURE.md, deployment, README results.
+- Phase 4: Vite + React UI (chat, tool-call trace, live cart, order tracking), SSE streaming, run the >=25 intents end to end and publish honest numbers (success, violations, tool calls, latency, cost), ARCHITECTURE.md, deployment.
+- Needs from the user: an LLM key (or Ollama) to evaluate the model path; hosting accounts.
 
 ## Architecture decisions
 - Modular monolith: one FastAPI app serves REST, `/mcp` (FastMCP streamable HTTP mounted in-app) and later the built frontend. Rejected: separate MCP service, extra deploy and auth surface with no benefit.
@@ -21,6 +20,7 @@ None.
 - `mcp>=1.10,<2` (1.30 installed). 2.x renamed FastMCP and changed APIs; 1.x supports output schemas and Streamable HTTP.
 - MCP package lives in `backend/app/mcp/` (not a top-level `mcp_server/`). It imports no services/models/db; main.py wires it to the REST API through an in-process `httpx.ASGITransport` (or `COMMERCE_API_BASE_URL`). Stateless Streamable HTTP so no session can hold an identity. Rejected: separate MCP process/port (second deployable, no gain), direct service imports (would bypass the API boundary).
 - Tool design: money in rupees; `add_to_cart` has `mode` add/set/clear because only eight tools are allowed and "make it two" and switching restaurants need cart edits; errors are `isError` results with JSON text (the SDK validates `Annotated[CallToolResult, Model]` errors against the success schema, so structured error content was not possible). No auto `Idempotency-Key` on place_order: a reused confirmation must be rejected, recovery is `track_order`.
+- Agent (Phase 3): the LLM only interprets the user's message into a validated schema and never sees shop data, so restaurant text cannot instruct it; all consequential wording is templated; consent (`consent.py`) is decided from the user's own words and is a precondition the MCP gateway enforces for `place_order`. Default interpreter is a rules reader so the product and tests work offline; a model is optional. Rejected: tool-calling LLM loop (the model would see untrusted tool output and choose side-effecting tools) and LangChain/LangGraph (no need). The agent imports only the pure `services.safety.normalize_allergens` to avoid a second allergen vocabulary; it reaches shop data solely through MCP.
 - Frontend: Vite + React + TS + Tailwind (static SPA). Rejected Next.js: no SSR need.
 - Agent: small hand-written tool-calling loop over an OpenAI-compatible endpoint, calling the same MCP tools. Rejected LangGraph/Agents SDK: more surface than the loop needs.
 - Hosting must support long-lived HTTP streaming: container host (Render/Fly/Railway) + Neon. Rejected Vercel serverless for the API/MCP.
@@ -57,16 +57,21 @@ None known.
 - The MCP layer cannot prove human consent; Phase 3's agent must put a real user turn before `place_order` and before the second-stage call.
 - Hidden tests may expect different tool argument names than ours (the brief only fixes tool names); a mismatch would surface as validation errors.
 - DNS-rebinding/Host pinning disabled in the MCP transport (bearer auth only).
+- No real LLM has ever been called. The model path is tested only with a test double and mocked HTTP; model quality, latency and cost are unmeasured. The rules reader understands the dataset vocabulary and common phrasings, not arbitrary language.
+- The Phase 3 prompt was truncated mid-sentence (Step 8, recommendation explanations); later steps (evals, docs, git instructions beyond what was visible) were not seen. Delivered everything visible; explanations are templated from real fields.
+- Dataset quirks that limit what any agent can do: chicken/paneer biryani exist only in Hyderabad, Chennai, Mumbai; there is no soy-free Chinese dish in any city; the cheapest paneer biryani is Rs 184 so 10 of them is Rs 1,840 (under the Rs 2,000 rule; the Rs 400 budget still forces the second confirmation).
+- Sessions are in memory: single worker only; no rate limit on /api/agent/chat.
+- The agent assumes an "order ..." request means "pick the top match, add it and preview"; it still needs a yes to place. Users who want to browse first should not say "order".
 
 ## Test status
-`cd backend && ../.venv/bin/python -m pytest -q tests` -> 166 passed, 0 failed, 0 skipped (about 110 s). 111 are the Phase 1 tests (unchanged); 55 are new MCP tests: protocol 5, auth 6, tools 14, safety 7, orders 9, failure injection with a stub backend 11, prompt injection 3. MCP tests use a real uvicorn server, the official `mcp` client over Streamable HTTP, the real backend and real (embedded) Postgres; the failure tests put the real MCP server in front of a stub backend.
-Mutation checks: adding one retry on unknown-outcome failures breaks 3 tests; opening the auth gate breaks 2.
-Also verified manually with the MCP Inspector CLI against a standalone uvicorn process.
+`cd backend && ../.venv/bin/python -m pytest -q tests` -> 331 passed, 0 failed, 0 skipped (about 130 s). 166 earlier (Phase 1: 111, MCP: 55) plus 165 agent tests: consent 53, flows 20, model/providers 29, security/failure 22, ranking and rules reader 41. All run offline against the real MCP server, backend and embedded Postgres; the model path uses a scripted test double.
+Mutation checks (each broke at least one test): consent accepts any message; allergen filter removed; session ownership unchecked; pending preview not cleared after a placement attempt; gateway allows place_order without consent.
+Bugs found by the tests and fixed: CancelledError escaping when the MCP server is unreachable (connection now owned by a worker task); shop outage reported as "no results"; "make it cheaper" parsed as a quantity; "no tree nuts" also matching "nuts"; plural dish names missing the shop's substring match.
 
 ## Last completed commit
 See `git log --oneline -1`. Pushed to origin/main.
 
 ## Next exact steps
-1. Phase 3 agent: OpenAI-compatible tool-calling loop in `backend/app/agent/` using the MCP client against `/mcp` with the user's token; state machine that blocks `place_order` unless the last user message is an explicit yes to the current preview; one clarifying question when ambiguous.
-2. SSE endpoint for streaming replies and tool trace; Vite + React + TS frontend with chat, tool trace, live cart.
-3. Needs from the user: an LLM API key (free tier) set in `.env`.
+1. Frontend (`frontend/`, Vite + React + TS): chat, tool-call trace from `tool_calls`, live cart from `cart`/`order_preview`, order tracking; add an SSE variant of `/api/agent/chat`.
+2. `evals/run_intents.py`: run >=25 of `data/twiggy_genie_v1/intents.json` through `/api/agent/chat`, score against each `expect`, record raw results, publish honest numbers. Decide how to treat intents whose dish does not exist in the user's city.
+3. ARCHITECTURE.md, deployment (container host + hosted Postgres), then bonus features.
