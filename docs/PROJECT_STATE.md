@@ -58,7 +58,7 @@ None.
 `backend` pytest: 1 passed (health). Nothing else exists yet.
 
 ## Last completed commit
-None yet (first commit pending).
+Scaffolding commit on main (see `git log`). No remote configured.
 
 ## Next exact steps
 1. Create `backend/app/db.py` and models (users, addresses, restaurants, dishes, carts, cart_items, orders, order_items, confirmations, tokens).
