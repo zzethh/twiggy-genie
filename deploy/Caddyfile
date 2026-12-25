@@ -1,0 +1,10 @@
+{$DOMAIN} {
+	encode zstd gzip
+	# Server-sent events (/api/agent/chat/stream) must not be buffered or cut short.
+	reverse_proxy app:8000 {
+		flush_interval -1
+		transport http {
+			read_timeout 300s
+		}
+	}
+}

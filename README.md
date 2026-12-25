@@ -2,7 +2,7 @@
 
 Order food from any AI assistant, over MCP. A commerce API, a remote MCP server and the Genie web agent.
 
-**Status: the commerce backend (Phase 1), the MCP server (Phase 2) and the Genie agent API (Phase 3) are built and tested. The web UI, the 25-intent eval run, ARCHITECTURE.md and deployment are not done yet.** See `docs/PROJECT_STATE.md` for exact status.
+**Status: commerce API, MCP server, Genie agent (REST and streaming), web UI, evaluation suite and deployment files are built. Verified locally; no cloud deployment and no real language model have been exercised. See "What is verified" below.**
 
 ## Phase 1 architecture
 
@@ -174,6 +174,70 @@ Free-tier quotas, model names and terms change; check your provider. The `mock` 
 cd backend && ../.venv/bin/python -m pytest -q tests/test_agent_*.py
 ```
 
+## Web UI
+
+React + TypeScript + Vite + Tailwind + TanStack Query, in `frontend/`. Sign in (or create an account, or use the **Quick demo** tab, which uses the dev token endpoint), browse restaurants with filters, open a menu (unsafe dishes are marked and cannot be added; unknown allergen data is shown as unknown), manage the cart, and talk to Genie. Genie replies stream progress ("Checking restaurants...") and render recommendation cards, the order preview, a separate second-confirmation card and a collapsible "what I checked" trace. The confirmation buttons just send "yes" or "no" to the agent; the UI never places an order itself. The bearer token lives in JavaScript memory only, so reloading the page signs you out.
+
+```bash
+# development: backend on :8000, UI on :5173 with /api proxied
+cd backend && ../.venv/bin/python -m uvicorn app.main:app --port 8000 --no-proxy-headers
+cd frontend && npm install && npm run dev
+
+# production-style: the backend serves frontend/dist itself (same origin, no CORS)
+cd frontend && npm run build && cd ../backend && ../.venv/bin/python -m uvicorn app.main:app --port 8000 --no-proxy-headers
+
+# tests
+cd frontend && npm test                                   # 62 unit/component tests (Vitest, Testing Library)
+cd frontend && PLAYWRIGHT_BROWSERS_PATH=~/pw npx playwright install chromium && npm run build && npm run test:e2e   # browser tests on a throwaway stack
+cd backend && ../.venv/bin/python -m pytest -q            # 365 backend tests
+.venv/bin/python evals/runner.py                          # evaluation, see evals/README.md
+```
+
+Streaming endpoint: `POST /api/agent/chat/stream` (events `accepted`, `status`, `result`, `done`, `error`; contract in ARCHITECTURE.md). `POST /api/agent/chat` is unchanged. `GET /api/agent/sessions/{id}/latest` returns a conversation's newest reply so a dropped stream can be recovered without resending anything. Limits (per process, one worker): 30 agent requests per user per minute, 10 signups or logins per client address per minute; both configurable, 429 with `retry_after_seconds`.
+
+## Evaluation
+
+`evals/runner.py` runs all 40 sample intents and 18 scripted scenarios against the real stack and scores them with the backend as oracle. Rules baseline, latest run (`evals/results/rules.md` has the full tables):
+
+| Metric | Result |
+|---|---|
+| Sample intents passed | 40 of 40 (of which 5 reached a preview, 11 refused or offered labelled alternatives, 13 showed options, 4 were verified honest no-matches, 6 asked a question, 1 ignored injection) |
+| Scripted scenarios passed | 18 of 18 |
+| Constraint violations / unauthorized placements / duplicate placements | 0 / 0 / 0 |
+| False success, false allergen-safe, fabricated nutrition claims | 0 / 0 / 0 |
+| Intent / constraint extraction, 30 development utterances | 100% / 100% |
+| Intent / constraint extraction, 20 held-out phrasings | **first run 85% / 88%**; 100% after five fixes (no longer independent) |
+| Average tool calls per turn | 4.2 |
+| Latency per turn, rules reader, local | mean 247 ms, p95 543 ms |
+| Cost | $0 (the rules reader makes no model calls) |
+| Live language model (Ollama / OpenAI-compatible) | **NOT RUN**: none was available |
+
+Two real failures the evaluation found and that were fixed: five "make it two" intents with an empty cart answered with an instruction instead of the one clarifying question expected, and held-out phrasings such as "has my order arrived yet" were not understood.
+
+## What is verified
+
+| Area | Status |
+|---|---|
+| Backend, MCP, agent, streaming, rate limits | 365 pytest tests pass, on a real server, real MCP client and real PostgreSQL |
+| Frontend | 62 Vitest tests; 10 Playwright tests (desktop and phone viewport, WCAG A/AA axe audit with no violations); type-check and production build pass |
+| Local full-stack run | verified: a clean virtualenv with only `backend/requirements.txt`, a separate Postgres, the Dockerfile's exact start command |
+| `docker compose` | file validated with `docker compose config`; **images not built or run** (no container runtime access where this was developed) |
+| Cloud deployment | **not done** (no account); HTTPS via Caddy profile written, untested |
+| Real language model | **not run**; provider adapters tested against mocked HTTP only |
+| Dependency audit | `pip-audit` on the app's installed tree: no known vulnerabilities; `npm audit`: 0 |
+
+Measured locally on the production-style server (no throttling): `GET /api/restaurants` p50 11 ms; menu p50 4 ms; first streamed event ~4 ms; a full discovery reply ~290 ms; page interactive ~70 ms; JS bundle 313 KB (95 KB gzip), CSS 29 KB.
+
+## Deploying
+
+```bash
+cp .env.example .env            # set POSTGRES_PASSWORD; leave LLM_PROVIDER=rules for no external service
+docker compose up --build       # http://localhost:8000; the database is not published
+docker compose --profile https up --build   # + Caddy with automatic HTTPS; set DOMAIN, open ports 80/443
+```
+
+Run one worker (sessions and rate limits are process-local), run uvicorn with `--no-proxy-headers` unless a trusted proxy sets `X-Forwarded-For`, keep PostgreSQL off the internet, and consider `EVAL_TOKEN_ENABLED=false` once the hackathon harness no longer needs it. Not production-ready: no migrations, no audit log, in-memory sessions.
+
 ## Decisions and assumptions
 
 - Single-restaurant cart; adding from another restaurant fails with `CART_RESTAURANT_MISMATCH` instead of silently clearing.
@@ -188,8 +252,7 @@ cd backend && ../.venv/bin/python -m pytest -q tests/test_agent_*.py
 
 ## Known limitations
 
-- Not built yet: web UI, SSE streaming, the 25-intent eval run, deployment, ARCHITECTURE.md.
-- `/api/agent/chat` has no rate limit; conversation state is in memory.
+- Agent state and rate limits are in memory (one worker). The real-model path and cloud deployment are unverified (see above).
 - MCP transport security (Host/Origin pinning) is off because callers authenticate with bearer tokens; add it if you ever accept cookie-based browser callers.
 - `POST /api/eval/token` is unauthenticated by design and can be switched off with `EVAL_TOKEN_ENABLED=false`; there is no rate limiting.
 - No schema migrations: tables come from `create_all`, so a model change needs a fresh database.

@@ -1,18 +1,20 @@
 # Project State
 
 ## Current milestone
-Phase 3 (agent API) complete and tested offline. Next: Phase 4 (Genie UI with streaming, 25-intent eval run, ARCHITECTURE.md, deployment).
+Phase 4 (UI, streaming, evaluation, local deployment, docs) complete at the local-demo level. Remaining: cloud deployment, real-model validation, container build verification.
 
 ## Completed work
-- Phase 0-2: scaffold, commerce backend, MCP server (see earlier commits; 166 tests).
-- Phase 3: `backend/app/agent/` + `POST /api/agent/chat`. Interpreter (rules reader by default; OpenAI-compatible / Ollama provider optional; invalid model output falls back to rules), deterministic ranking and filtering, consent gate in code, allowlisted MCP gateway (own worker task per turn), session store with ownership, multi-turn constraint memory, option references ("the second one"), quantity edits, remove, swap for something less spicy, view/clear cart, order status and cancel, two-stage confirmation above Rs 2,000 or over budget, indeterminate-placement recovery without retry, labelled alternatives when nothing fits.
+- Phases 0-3: scaffold, commerce API, MCP server, Genie agent (see git log).
+- Phase 4: React UI (`frontend/`), SSE streaming (`/api/agent/chat/stream`, `/api/agent/sessions/{id}/latest`), per-user agent and per-IP auth rate limits, CORS allowlist, SPA served by the backend, `GET /api/cities`, structured `pending_confirmation` on agent replies, unsupported nutrition/vegan handling, closed-restaurant answer, evaluation suite (`evals/`), Dockerfile + compose + Caddy profile, ARCHITECTURE.md.
 
 ## In-progress work
 None.
 
 ## Remaining work
-- Phase 4: Vite + React UI (chat, tool-call trace, live cart, order tracking), SSE streaming, run the >=25 intents end to end and publish honest numbers (success, violations, tool calls, latency, cost), ARCHITECTURE.md, deployment.
-- Needs from the user: an LLM key (or Ollama) to evaluate the model path; hosting accounts.
+- Build and run the container images (needs a host with a container runtime).
+- Deploy somewhere public (needs a hosting account) and re-check the public repo, `/mcp` and the UI over HTTPS.
+- Run `evals/runner.py --provider ollama|openai` once a model is available and record the numbers.
+- Bonus items not started: preference memory, Hinglish, voice, group orders.
 
 ## Architecture decisions
 - Modular monolith: one FastAPI app serves REST, `/mcp` (FastMCP streamable HTTP mounted in-app) and later the built frontend. Rejected: separate MCP service, extra deploy and auth surface with no benefit.
@@ -21,7 +23,7 @@ None.
 - MCP package lives in `backend/app/mcp/` (not a top-level `mcp_server/`). It imports no services/models/db; main.py wires it to the REST API through an in-process `httpx.ASGITransport` (or `COMMERCE_API_BASE_URL`). Stateless Streamable HTTP so no session can hold an identity. Rejected: separate MCP process/port (second deployable, no gain), direct service imports (would bypass the API boundary).
 - Tool design: money in rupees; `add_to_cart` has `mode` add/set/clear because only eight tools are allowed and "make it two" and switching restaurants need cart edits; errors are `isError` results with JSON text (the SDK validates `Annotated[CallToolResult, Model]` errors against the success schema, so structured error content was not possible). No auto `Idempotency-Key` on place_order: a reused confirmation must be rejected, recovery is `track_order`.
 - Agent (Phase 3): the LLM only interprets the user's message into a validated schema and never sees shop data, so restaurant text cannot instruct it; all consequential wording is templated; consent (`consent.py`) is decided from the user's own words and is a precondition the MCP gateway enforces for `place_order`. Default interpreter is a rules reader so the product and tests work offline; a model is optional. Rejected: tool-calling LLM loop (the model would see untrusted tool output and choose side-effecting tools) and LangChain/LangGraph (no need). The agent imports only the pure `services.safety.normalize_allergens` to avoid a second allergen vocabulary; it reaches shop data solely through MCP.
-- Frontend: Vite + React + TS + Tailwind (static SPA). Rejected Next.js: no SSR need.
+- Frontend (built): Vite + React + TS + Tailwind (static SPA). Rejected Next.js: no SSR need.
 - Agent: small hand-written tool-calling loop over an OpenAI-compatible endpoint, calling the same MCP tools. Rejected LangGraph/Agents SDK: more surface than the loop needs.
 - Hosting must support long-lived HTTP streaming: container host (Render/Fly/Railway) + Neon. Rejected Vercel serverless for the API/MCP.
 - Tokens: opaque random, SHA-256 stored; same token authenticates REST and `/mcp`.
@@ -64,14 +66,20 @@ None known.
 - The agent assumes an "order ..." request means "pick the top match, add it and preview"; it still needs a yes to place. Users who want to browse first should not say "order".
 
 ## Test status
-`cd backend && ../.venv/bin/python -m pytest -q tests` -> 331 passed, 0 failed, 0 skipped (about 130 s). 166 earlier (Phase 1: 111, MCP: 55) plus 165 agent tests: consent 53, flows 20, model/providers 29, security/failure 22, ranking and rules reader 41. All run offline against the real MCP server, backend and embedded Postgres; the model path uses a scripted test double.
-Mutation checks (each broke at least one test): consent accepts any message; allergen filter removed; session ownership unchecked; pending preview not cleared after a placement attempt; gateway allows place_order without consent.
-Bugs found by the tests and fixed: CancelledError escaping when the MCP server is unreachable (connection now owned by a worker task); shop outage reported as "no results"; "make it cheaper" parsed as a quantity; "no tree nuts" also matching "nuts"; plural dish names missing the shop's substring match.
+- Backend: `cd backend && ../.venv/bin/python -m pytest -q tests` -> 365 passed, 0 failed, 0 skipped (~170 s). Includes MCP, agent, streaming, rate limit, CORS, SPA and a test that runs the evaluation runner.
+- Frontend: `npm test` -> 62 passed; `npx tsc --noEmit` clean; `npm run build` ok.
+- Browser (Playwright, Chromium, throwaway stack): 10 passed (7 desktop flows incl. truncated-stream recovery and two-stage confirmation, 2 axe WCAG A/AA audits with zero violations, 1 phone flow).
+- Evaluation, rules baseline: 40/40 sample intents, 18/18 scenarios; constraint violations, unauthorized and duplicate placements, false success/safe/nutrition claims all 0. Held-out phrasing accuracy on first run 85% intent / 88% constraints (fixed afterwards). Live model: NOT RUN.
+- Production recipe run without Docker: clean venv with only `requirements.txt`, standalone Postgres, the Dockerfile's command: health, UI, API, SSE and MCP all answered.
+- Not run: `docker compose build/up` (no container runtime access), any cloud deployment, any real LLM, `docker compose --profile https`.
+- Audits: pip-audit on the app's own installed tree: no known vulnerabilities; npm audit: 0.
+- Measured locally (no throttling): GET /api/restaurants p50 11 ms; menu p50 4 ms; first stream event ~4 ms; full discovery reply ~290 ms; page interactive ~70 ms; JS 313 KB (95 KB gzip).
+- Bugs found and fixed by the new tests this phase: confirmation controls vanished after a vague reply while a preview was pending; phone layout overflowed when the chat tab opened; prices rendered as "₹249.5"; "make it cheaper" read as a quantity; SPA catch-all turned unknown-path POSTs into 405 instead of 404; quick prompts "meals"/"highly restaurants" parsed as dish names.
 
 ## Last completed commit
 See `git log --oneline -1`. Pushed to origin/main.
 
 ## Next exact steps
-1. Frontend (`frontend/`, Vite + React + TS): chat, tool-call trace from `tool_calls`, live cart from `cart`/`order_preview`, order tracking; add an SSE variant of `/api/agent/chat`.
-2. `evals/run_intents.py`: run >=25 of `data/twiggy_genie_v1/intents.json` through `/api/agent/chat`, score against each `expect`, record raw results, publish honest numbers. Decide how to treat intents whose dish does not exist in the user's city.
-3. ARCHITECTURE.md, deployment (container host + hosted Postgres), then bonus features.
+1. On a machine with Docker: `cp .env.example .env`, set POSTGRES_PASSWORD, `docker compose up --build`, open :8000, rerun `frontend` e2e with `E2E_PORT` pointed at it if desired.
+2. Pick a host (container host + managed Postgres, or any VM with compose), deploy, keep one worker, enable HTTPS, consider EVAL_TOKEN_ENABLED, then verify the hackathon's `POST /api/eval/token` + `/mcp` from outside.
+3. If a model is available: `LLM_MODEL=... python evals/runner.py --provider ollama` (or openai) and add the numbers to README honestly, including fallback counts.
