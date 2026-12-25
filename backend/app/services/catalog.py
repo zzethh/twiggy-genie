@@ -1,6 +1,6 @@
 import math
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import settings
@@ -99,9 +99,9 @@ def search_restaurants(
     if open_only:
         stmt = stmt.where(Restaurant.is_open.is_(True))
     if cuisine:
-        stmt = stmt.where(Restaurant.cuisine.ilike(cuisine.strip()))
+        stmt = stmt.where(func.lower(Restaurant.cuisine) == cuisine.strip().lower())
     if q:
-        stmt = stmt.where(Restaurant.name.ilike(f"%{q.strip()}%"))
+        stmt = stmt.where(Restaurant.name.icontains(q.strip(), autoescape=True))
     if min_rating is not None:
         stmt = stmt.where(Restaurant.rating >= min_rating)
 

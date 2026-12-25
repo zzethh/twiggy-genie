@@ -27,6 +27,10 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
+# Verified against when the email is unknown, so a miss costs the same time as a wrong password.
+DUMMY_HASH = hash_password("timing-equaliser")
+
+
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 

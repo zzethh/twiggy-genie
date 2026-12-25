@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import AppError
 from app.models import Restaurant, User
-from app.security.auth import hash_password, issue_token, verify_password
+from app.security.auth import DUMMY_HASH, hash_password, issue_token, verify_password
 from app.services import safety
 
 
@@ -76,8 +76,9 @@ def create_eval_user(session: Session, *, diet: str, allergens: list[str], city:
 
 def login(session: Session, email: str, password: str) -> str:
     user = session.scalar(select(User).where(User.email == email.strip().lower()))
-    # Same error for unknown email and wrong password.
-    if user is None or not verify_password(password, user.password_hash):
+    # Same error and same work for unknown email and wrong password.
+    password_ok = verify_password(password, user.password_hash if user else DUMMY_HASH)
+    if user is None or not password_ok:
         raise AppError("INVALID_CREDENTIALS", "Email or password is incorrect.", 401)
     token = issue_token(session, user)
     session.commit()

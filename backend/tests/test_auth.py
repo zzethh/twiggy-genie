@@ -92,3 +92,12 @@ def test_profile_update_renormalises(client):
     me = res.json()
     assert (me["diet"], me["allergens"], me["budget_paise"]) == ("jain", ["dairy"], 25000)
     assert client.patch("/api/me", json={"diet": "bogus"}, headers=headers).status_code == 422
+
+
+def test_unknown_email_still_does_password_work(client, monkeypatch):
+    from app.services import users
+    calls = []
+    real = users.verify_password
+    monkeypatch.setattr(users, "verify_password", lambda pw, h: calls.append(h) or real(pw, h))
+    client.post("/api/auth/login", json={"email": "ghost@example.com", "password": "whatever1"})
+    assert len(calls) == 1  # a hash was verified even though the account does not exist

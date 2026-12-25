@@ -148,3 +148,11 @@ def test_dish_detail_includes_safety_verdict(client):
     d = client.get("/api/dishes/D0003", headers=headers).json()  # Rava Upma: veg, contains gluten
     assert d["safe_for_user"] is False
     assert [v["code"] for v in d["violations"]] == ["ALLERGEN_PRESENT"]
+
+
+def test_search_text_is_literal_not_sql_wildcards(client):
+    headers = new_user(client, city="Pune")
+    for q in ("%", "_", "C%"):
+        assert client.get("/api/restaurants", params={"q": q}, headers=headers).json()["total"] == 0, q
+    assert client.get("/api/restaurants", params={"cuisine": "%"}, headers=headers).json()["total"] == 0
+    assert client.get("/api/restaurants", params={"q": "JUNCTION"}, headers=headers).json()["total"] > 0  # case-insensitive substring
