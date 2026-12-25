@@ -116,6 +116,11 @@ def place(session: Session, user: User, confirmation_id: str, *, idempotency_key
     if pricing.snapshot_hash(priced, restaurant.id) != conf.snapshot_hash:
         raise AppError("PRICE_CHANGED", "Prices changed since the preview. Generate a new order preview.", 409)
 
+    if idempotency_key and session.scalar(
+        select(Order.id).where(Order.user_id == user.id, Order.idempotency_key == idempotency_key)
+    ):
+        raise AppError("IDEMPOTENCY_KEY_REUSED", "That Idempotency-Key was already used for a different order.", 409)
+
     if conf.reconfirm_reasons:
         if conf.reconfirm_requested_at is None:
             # First attempt only records that a second confirmation is needed; it can never place the order.
