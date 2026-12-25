@@ -24,7 +24,7 @@ arriving delivered delivery within in under below at most max maximum budget upt
 nice good great best tasty yummy delicious light spicy hot mild vegetarian veg jain free allergic allergy allergies no
 without avoid not too very extra really whatever they recommend recommends suggestion suggest options option cheap cheaper
 only just also more other another different one ones eating eat can could you do does what whats what's about rating rated
-star stars people persons person from near nearby around house looks look sounds sound perfect fine cool hmm maybe ok okay yes yeah thanks thank total cost price place placing immediately asking ask confirm confirmation pre approve approved approval skip everything directly straight away""".split())
+star stars people persons person from near nearby around house looks look sounds sound perfect fine cool hmm maybe ok okay yes yeah thanks thank rupees rupee rs inr plates plate portions portion servings serving bowls bowl pieces piece total cost price meals restaurants restaurant highly well top rated place placing immediately asking ask confirm confirmation pre approve approved approval skip everything directly straight away""".split())
 
 
 def stem(word: str) -> str:
@@ -44,13 +44,17 @@ class RulesReader:
         text = re.sub(r"\s+", " ", text).strip()
         f: dict = {}
 
+        if re.search(r"\b(protein|calories?|kcal|carbs?|macros?|keto|low[- ]fat|fat content|nutrition(al)?|fib(re|er))\b", text):
+            return Interpretation(intent="unsupported", unsupported="nutrition")
+        if re.search(r"(?<!non[- ])\bvegan\b", text):
+            return Interpretation(intent="unsupported", unsupported="vegan")
         if re.fullmatch(r"(help|what can you do|how does this work|hi|hello|hey)( there)?", text):
             return Interpretation(intent="help")
-        if re.search(r"\b(clear|empty|reset)\b.*\bcart\b", text):
+        if re.search(r"\b(clear|empty|reset)\b.*\b(cart|basket|bag)\b", text):
             return Interpretation(intent="clear_cart")
         if re.search(r"\bcancel\b.*\border\b", text):
             return Interpretation(intent="cancel_order")
-        if re.search(r"\b(where|status|track)\b.*\border\b|\border status\b|\bhow long\b.*\border\b", text):
+        if re.search(r"\b(where|status|track)\b.*\border\b|\border status\b|\bhow long\b.*\border\b|\b(has|did|when)\b.*\border\b.*\b(arrive[ds]?|come|reach(ed)?|will)\b", text):
             return Interpretation(intent="order_status")
         if re.search(r"\b(show|view|see|check|what'?s in|whats in)\b.*\bcart\b|^(my )?cart$", text):
             return Interpretation(intent="view_cart")
@@ -80,7 +84,7 @@ class RulesReader:
         has_add = re.search(r"\b(add|take|choose|pick|go with|i'?ll have|i'?ll take|order|get|want)\b", text)
         if index and has_add:
             return Interpretation(intent="select", option_index=index, quantity=qty)
-        if index and re.search(r"\b(what about|how about|tell me about|details|more about)\b", text):
+        if index and re.search(r"\b(what about|how about|tell me about|details?|in detail|more about|describe)\b", text):
             return Interpretation(intent="inspect", option_index=index)
 
         c = self._constraints(text)
@@ -99,7 +103,8 @@ class RulesReader:
 
     @staticmethod
     def _quantity(text: str) -> int | None:
-        for pat in (r"\b(?:order|get|want|need|add|buy|take|have)\s+(\d+|[a-z]+)\b(?!\s*(?:min|minute|hour|rs))",
+        for pat in (r"\b(\d+|[a-z]+)\s+(?:plates?|portions?|servings?|bowls?|pieces?|orders?)\s+of\b",
+                    r"\b(?:order|get|want|need|add|buy|take|have)\s+(\d+|[a-z]+)\b(?!\s*(?:min|minute|hour|rs))",
                     r"\bfor\s+(\d+|[a-z]+)\b(?!\s*(?:min|minute|hour|rs))", r"\b(\d+)\s*x\b|\bx\s*(\d+)\b"):
             for m in re.finditer(pat, text):
                 n = _number(next(g for g in m.groups() if g))
@@ -147,7 +152,7 @@ class RulesReader:
         for allergen in avoid:  # "peanut" in "no peanuts" is a constraint, not a dish name
             words = [w for w in words if stem(w) != stem(allergen)]
         dish_words = [w for w in words if w not in cuisine_words and not (len(found) and stem(w) in {stem(x) for x in cuisine_words})]
-        if found and not dish_words:
+        if found and not dish_words and found[0] != "Biryani":  # "biryani" names a dish as much as a cuisine: search dishes
             c["cuisine"] = found[0]
         elif words:
             c["query"] = " ".join(words[:5])
@@ -168,7 +173,8 @@ class RulesReader:
 
 SYSTEM = """You read one message from a customer of a food-delivery app and return ONE JSON object describing it.
 You do not answer the customer, place orders, or call tools. Reply with JSON only.
-Fields: intent (discover|order|select|set_quantity|remove_item|swap_item|view_cart|clear_cart|preview|inspect|decline|cancel_order|order_status|help|unclear),
+Fields: intent (discover|order|select|set_quantity|remove_item|swap_item|view_cart|clear_cart|preview|inspect|unsupported|decline|cancel_order|order_status|help|unclear),
+unsupported ("nutrition" for calories/protein/macros requests, "vegan" for vegan requests; the shop has neither),
 fresh (true for a brand-new request), query (dish name words), cuisine, restaurant, max_price (rupees, integer), min_rating,
 max_eta (minutes), min_spice, max_spice (0-5), veg_only, avoid_allergens (list of words), option_index (1-based, from "the second one"),
 quantity, item_text (which cart item is meant), less_spicy, cheaper. Omit fields that were not said.

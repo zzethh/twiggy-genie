@@ -5,6 +5,13 @@ HELP = ("I can find food that fits your diet and allergies, build your cart and 
         "\"spicy vegetarian dinner under 300 that arrives in 30 minutes\", \"add the second one\", \"make it two\", "
         "\"swap the paneer for something less spicy\". I always show you the order first and only place it after you say yes.")
 
+UNSUPPORTED = {
+    "nutrition": ("I don't have nutrition information (calories, protein, carbs or fat) for any dish, so I can't rank or filter by it, "
+                  "and I won't guess numbers. I can filter by price, delivery time, spice level, rating, diet and allergens instead."),
+    "vegan": ("The menu data has vegetarian, egg and Jain labels but no vegan label, so I can't promise that a dish is vegan. I can show "
+              "vegetarian dishes without dairy and egg, the animal-derived allergens we have data for. Say “vegetarian, no dairy, no egg” and I'll apply that."),
+}
+
 ERRORS = {
     "RESTAURANT_CLOSED": "That restaurant is closed right now, so it can't take orders.",
     "DISH_UNAVAILABLE": "That dish isn't available right now.",

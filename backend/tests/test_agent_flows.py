@@ -226,3 +226,35 @@ def test_restaurant_by_name_and_unknown_restaurant(live_url):
 def test_help_and_greeting_use_no_tools(live_url):
     c = chat(live_url)
     assert c.say("help").intent == "help" and c.all_tools() == []
+
+
+def test_pending_confirmation_is_reported_structurally(live_url):
+    c = chat(live_url, diet="veg", city="Mumbai", budget=400)
+    assert c.say("help").pending_confirmation is None
+    r = c.say("order 12 paneer biryanis for the office")
+    assert r.pending_confirmation == {"stage": "first", "total": r.order_preview["total"], "requires_second": True}
+    r2 = c.say("yes")
+    assert r2.pending_confirmation["stage"] == "second" and r2.pending_confirmation["total"] == r.order_preview["total"]
+    assert c.say("yes").pending_confirmation is None
+    assert chat(live_url, city="Mumbai").say("chicken biryani for two").pending_confirmation["requires_second"] is False
+
+
+def test_nutrition_and_vegan_requests_are_declined_honestly_without_tools(live_url, db):
+    c = chat(live_url, diet="veg", city="Mumbai")
+    r = c.say("highest protein meal")
+    assert r.intent == "unsupported" and "don't have nutrition information" in r.message and not r.tool_calls and not r.recommendations
+    assert "won't guess" in r.message and not any(ch.isdigit() for ch in r.message.replace("₹", ""))
+    r = c.say("show me vegan options")
+    assert r.intent == "unsupported" and "no vegan label" in r.message and not r.tool_calls
+    assert r.next_actions == ["vegetarian, no dairy, no egg"]
+    r = c.say("vegetarian, no dairy, no egg")  # the suggested follow-up works and applies both allergens
+    assert r.recommendations and all("dairy" not in o.allergens and "egg" not in o.allergens and o.veg_type == "veg" for o in r.recommendations)
+    assert c.say("a non-vegan burger").intent != "unsupported"
+
+
+def test_a_closed_restaurant_is_reported_as_closed_not_as_missing(live_url, db):
+    from app.models import Restaurant
+    closed = db.get(Restaurant, "R013")
+    c = chat(live_url, city=closed.city)
+    r = c.say(f"order from {closed.name}")
+    assert "is closed right now" in r.message and closed.name in r.message and not r.requires_confirmation and not orders(db)

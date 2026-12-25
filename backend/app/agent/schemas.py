@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Intent = Literal[
     "discover", "order", "select", "set_quantity", "remove_item", "swap_item", "view_cart", "clear_cart",
-    "preview", "inspect", "decline", "cancel_order", "order_status", "help", "unclear",
+    "preview", "inspect", "unsupported", "decline", "cancel_order", "order_status", "help", "unclear",
 ]  # there is deliberately no "confirm": consent is decided by code from the user's own words (consent.py)
 
 
@@ -30,6 +30,7 @@ class Interpretation(BaseModel):
     item_text: str | None = Field(default=None, max_length=80)
     less_spicy: bool = False
     cheaper: bool = False
+    unsupported: Literal["nutrition", "vegan"] | None = Field(default=None, description="Asked for something the data does not have")
 
     @field_validator("avoid_allergens", mode="before")
     @classmethod
@@ -108,6 +109,8 @@ class AgentResponse(BaseModel):
     order_preview: dict | None = None
     order: dict | None = None
     requires_confirmation: bool = False
+    # Authoritative state of the waiting preview, read from the session at the end of the turn (not from prose).
+    pending_confirmation: dict | None = None  # {"stage": "first"|"second", "total": rupees, "requires_second": bool}
     warnings: list[str] = Field(default_factory=list)
     next_actions: list[str] = Field(default_factory=list)
     tool_calls: list[ToolTrace] = Field(default_factory=list)

@@ -6,6 +6,7 @@ from app.db import get_session
 from app.errors import AppError
 from app.models import User
 from app.schemas import EvalTokenIn, LoginIn, ProfileOut, ProfileUpdateIn, SignupIn, TokenOut
+from app.ratelimit import limit_auth
 from app.security.auth import current_user, issue_token
 from app.services import users
 
@@ -20,7 +21,7 @@ def profile_out(user: User) -> ProfileOut:
     )
 
 
-@router.post("/auth/signup", response_model=TokenOut, status_code=201)
+@router.post("/auth/signup", response_model=TokenOut, status_code=201, dependencies=[Depends(limit_auth)])
 def signup(body: SignupIn, session: Session = Depends(get_session)):
     user = users.create_user(
         session, email=body.email, password=body.password, diet=body.diet, allergens=body.allergens, city=body.city,
@@ -31,7 +32,7 @@ def signup(body: SignupIn, session: Session = Depends(get_session)):
     return {"token": token}
 
 
-@router.post("/auth/login", response_model=TokenOut)
+@router.post("/auth/login", response_model=TokenOut, dependencies=[Depends(limit_auth)])
 def login(body: LoginIn, session: Session = Depends(get_session)):
     return {"token": users.login(session, body.email, body.password)}
 
@@ -52,3 +53,14 @@ def eval_token(body: EvalTokenIn, session: Session = Depends(get_session)):
     if not settings.eval_token_enabled:
         raise AppError("NOT_FOUND", "Not found.", 404)
     return {"token": users.create_eval_user(session, diet=body.diet, allergens=body.allergens, city=body.city, budget_rupees=body.budget)}
+
+
+@router.get("/cities")
+def cities(session: Session = Depends(get_session)):
+    """Cities we deliver in, and the diets the profile accepts. Public, for the sign-up form."""
+    from sqlalchemy import select
+    from app.models import Restaurant
+    from app.services.safety import DIETS, KNOWN_ALLERGENS
+    return {"cities": sorted(session.scalars(select(Restaurant.city).distinct())),
+            "cuisines": sorted(session.scalars(select(Restaurant.cuisine).distinct())), "diets": list(DIETS),
+            "allergens": sorted(KNOWN_ALLERGENS), "eval_token_enabled": settings.eval_token_enabled}

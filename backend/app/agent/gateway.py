@@ -65,6 +65,7 @@ class McpGateway:
         self._queue: asyncio.Queue | None = None
         self._ready: asyncio.Future | None = None
         self.trace: list[ToolTrace] = []
+        self.on_call = None  # optional async callback(tool_name), used to stream honest progress
 
     def _factory(self):
         transport = self._target
@@ -127,6 +128,8 @@ class McpGateway:
             if consent is None or args.get("confirmation_id") != consent.confirmation_id:
                 raise PermissionError("place_order requires user consent for this exact confirmation")
         args = {k: v for k, v in args.items() if v is not None}
+        if self.on_call is not None:
+            await self.on_call(name)
         started = time.monotonic()
         result = await self._call(name, effect, args)
         self.trace.append(ToolTrace(tool=name, ok=result.ok, error_code=result.code,

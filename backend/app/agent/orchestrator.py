@@ -55,17 +55,20 @@ class AgentService:
     def __init__(self, mcp_target: str | httpx.AsyncBaseTransport, interpreter: Interpreter | None = None,
                  store: SessionStore | None = None):
         self.mcp_target = mcp_target
+        self.background: set = set()  # turns running detached from their HTTP request
         self.interpreter = interpreter or Interpreter()
         self.store = store or SessionStore()
 
     # ---------------------------------------------------------------- entry point
-    async def handle(self, owner: str, token: str, request: AgentRequest) -> AgentResponse:
+    async def handle(self, owner: str, token: str, request: AgentRequest, progress=None, opened=None,
+                     request_id: str | None = None) -> AgentResponse:
         """`owner` is the authenticated user id and `token` their bearer token, both from the server's own request
         context. Neither comes from the message, and the token is never stored in the session."""
-        session, created = self.store.open(request.session_id, owner)  # raises SessionNotFound for a stranger's id
-        request_id = secrets.token_hex(6)
+        session, created = opened or self.store.open(request.session_id, owner)  # SessionNotFound for a stranger's id
+        request_id = request_id or secrets.token_hex(6)
         async with session.lock:  # one turn at a time per conversation
             gateway = McpGateway(self.mcp_target, token)
+            gateway.on_call = progress
             turn = Turn(session, gateway, request_id)
             if request.session_id and created:
                 turn.warnings.append("Your earlier conversation expired, so we're starting fresh.")
@@ -79,11 +82,17 @@ class AgentService:
             finally:
                 await gateway.aclose()
             session.remember("assistant", turn.message)
-        return AgentResponse(
+        pending = session.pending
+        response = AgentResponse(
+            pending_confirmation=None if pending is None else {
+                "stage": "second" if pending.stage == "await_reconfirm" else "first", "total": pending.total_paise / 100,
+                "requires_second": pending.requires_reconfirmation},
             session_id=session.id, request_id=request_id, message=turn.message, intent=turn.intent,
             recommendations=turn.recommendations, cart=turn.cart, order_preview=turn.preview, order=turn.order,
             requires_confirmation=turn.requires_confirmation, warnings=turn.warnings, next_actions=turn.next_actions,
             tool_calls=gateway.trace, interpreter=turn.reader)
+        session.last_response = response
+        return response
 
     # ---------------------------------------------------------------- one turn
     async def _turn(self, t: Turn, message: str) -> None:
@@ -114,7 +123,7 @@ class AgentService:
             "set_quantity": self._set_quantity, "remove_item": self._remove, "swap_item": self._swap,
             "view_cart": self._view_cart, "clear_cart": self._clear, "preview": self._checkout,
             "cancel_order": self._cancel_order, "order_status": self._status, "decline": self._declined,
-            "help": self._help,
+            "help": self._help, "unsupported": self._unsupported,
         }.get(interp.intent)
         if handler is None:
             return t.reply("What would you like to eat? A dish or cuisine, a budget or how spicy you like it all help.", "unclear")
@@ -176,6 +185,11 @@ class AgentService:
             hint = ""
             if excluded["allergen_present"] or excluded["allergen_unverified"]:
                 hint = " Some matches were removed because they contain or may contain an allergen you want to avoid."
+            if c.restaurant:  # a restaurant that exists but is closed deserves a better answer than "not found"
+                closed = await t.gateway.call("search_restaurants", query=c.restaurant, include_closed=True, limit=3)
+                shut = [r for r in closed.data.get("restaurants", []) if not r["is_open"]] if closed.ok else []
+                if shut:
+                    return t.reply(f"{shut[0]['name']} is closed right now, so it can't take orders. Tell me what you'd like and I'll look elsewhere.", "discover")
             alts = await self._alternatives(t, c)  # clearly labelled; never added to the cart silently
             s.options = alts
             t.recommendations = alts
@@ -327,7 +341,7 @@ class AgentService:
             return None, None
         cart, items = res.data, res.data["items"]
         if not items:
-            t.reply("Your cart is empty. Tell me what you'd like and I'll add it.", "unclear")
+            t.reply("Your cart is empty. Which dish would you like me to add?", "unclear")
             return None, cart
         match = None
         if i.item_text:
@@ -474,6 +488,11 @@ class AgentService:
             return t.reply(render.error_text(res.code, res.message), "cancel_order")
         t.order = res.data
         t.reply(f"Order {oid} is cancelled.", "cancel_order", order=res.data)
+
+    async def _unsupported(self, t: Turn, i: Interpretation) -> None:
+        kind = i.unsupported or "nutrition"
+        t.reply(render.UNSUPPORTED[kind], "unsupported",
+                next_actions=["vegetarian, no dairy, no egg"] if kind == "vegan" else ["vegetarian dinner under 300"])
 
     async def _help(self, t: Turn, i: Interpretation) -> None:
         t.reply(render.HELP, "help")

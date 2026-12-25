@@ -1,8 +1,11 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 from starlette.routing import Route
 
@@ -12,6 +15,7 @@ from app.errors import install_error_handlers
 from app.mcp.client import BackendClient
 from app.mcp.server import MCP_PATH, build_asgi_app
 from app.agent.service import build_agent
+from app.spa import mount_spa
 from app.routes import agent as agent_routes, auth, cart, catalog, orders
 
 logging.basicConfig(level=logging.INFO)
@@ -46,6 +50,12 @@ app.router.routes.append(Route(MCP_PATH, mcp_asgi))  # exactly /mcp, Streamable 
 app.state.agent = build_agent(app, settings)
 
 
+origins = [o.strip() for o in settings.cors_allowed_origins.split(",") if o.strip()]
+if origins:  # explicit origins only, and no cookies are used, so credentials stay off
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
+                       allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type", "Idempotency-Key"])
+
+
 @app.get("/health")
 @app.get("/healthz", include_in_schema=False)
 def health() -> dict:
@@ -57,3 +67,8 @@ def ready() -> dict:
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
     return {"status": "ready"}
+
+
+# Serve the built SPA from the same origin (no CORS, and SSE needs no proxy). Registered last so API and MCP routes win.
+_dist = Path(settings.frontend_dist) if settings.frontend_dist else Path(__file__).resolve().parents[2] / "frontend" / "dist"
+mount_spa(app, _dist)

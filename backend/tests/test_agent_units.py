@@ -121,6 +121,15 @@ def test_limit_and_numbering():
     ("clear my cart", {"intent": "clear_cart"}), ("what's the total?", {"intent": "view_cart"}),
     ("show my cart", {"intent": "view_cart"}), ("checkout", {"intent": "preview"}), ("help", {"intent": "help"}),
     ("non-veg biryani", {"veg_only": None}),
+    ("I'd like a Chinese dish below 200 rupees", {"intent": "order", "cuisine": "Chinese", "max_price": 200, "query": None}),
+    ("any spicy biryani in 25 mins?", {"intent": "discover", "query": "biryani", "min_spice": 3, "max_eta": 25, "cuisine": None}),
+    ("has my order arrived yet", {"intent": "order_status"}), ("when will my order reach me", {"intent": "order_status"}),
+    ("empty my basket", {"intent": "clear_cart"}), ("show the first one in detail", {"intent": "inspect", "option_index": 1}),
+    ("Find vegetarian meals under ₹250", {"intent": "discover", "veg_only": True, "max_price": 250, "query": None}),
+    ("Show highly rated restaurants", {"intent": "discover", "min_rating": 4.0, "query": None}),
+    ("Find something less spicy", {"intent": "discover", "max_spice": 2, "query": None}),
+    ("Show dishes without peanuts", {"intent": "discover", "avoid_allergens": ["peanuts"], "query": None}),
+    ("add option 2", {"intent": "select", "option_index": 2}), ("what about option 2", {"intent": "inspect", "option_index": 2}),
 ])
 def test_rules_reader(text, expected):
     got = RulesReader().read(text)

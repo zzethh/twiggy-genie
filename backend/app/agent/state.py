@@ -23,6 +23,7 @@ class Session:
     pending: Pending | None = None
     last_order_id: str | None = None
     turns: list[tuple[str, str]] = field(default_factory=list)
+    last_response: object | None = None  # newest AgentResponse, so a dropped stream can be recovered
     touched: float = field(default_factory=time.monotonic)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -43,6 +44,14 @@ class SessionStore:
             del self._sessions[sid]
         while len(self._sessions) >= MAX_SESSIONS:
             del self._sessions[min(self._sessions, key=lambda s: self._sessions[s].touched)]
+
+    def peek(self, session_id: str, owner: str) -> Session:
+        """Read-only lookup: never creates a session. Unknown, expired and foreign ids look the same."""
+        self._purge()
+        session = self._sessions.get(session_id)
+        if session is None or session.owner != owner:
+            raise SessionNotFound
+        return session
 
     def open(self, session_id: str | None, owner: str) -> tuple[Session, bool]:
         """Returns (session, created). A known id owned by someone else raises SessionNotFound."""
