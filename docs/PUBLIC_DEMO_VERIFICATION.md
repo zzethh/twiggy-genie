@@ -32,5 +32,5 @@ Manual checks (browser, incognito) are recorded in docs/SUBMISSION_CHECKLIST.md 
 
 ## Manual verification (owner, incognito browser, 2026-12-26)
 From screenshots supplied by the owner of the live site: browse restaurants in Bengaluru, restaurant menu, add to cart, live cart panel next to the chat, "checkout" produced a review card with explicit "Yes, place this order", "yes" placed ORD-33EE45C9 and emptied the cart, "where is my order" returned the status, the Orders page showed progress bars and a Cancel button, and an earlier order (ORD-CD201D8B) had advanced to Delivered.
-Not confirmed by this manual run: which diet/allergen profile was used (so the allergen filter is covered only by the automated MCP trap above), the SSE stream (covered by the automated smoke test), voice and Hinglish (not implemented).
+The owner confirmed the manual test profile had no allergen filter set, so Peanut Chikki appearing in a menu is expected there; the allergen filter is covered only by the automated MCP peanut-allergy trap above, not by the manual run. Not confirmed by this manual run: the SSE stream (covered by the automated smoke test), voice and Hinglish (not implemented).
 Minor observation: the order card already shown in the chat keeps its old "Order placed" label after the status moves on; the live status is correct on the Orders page and when asked.
