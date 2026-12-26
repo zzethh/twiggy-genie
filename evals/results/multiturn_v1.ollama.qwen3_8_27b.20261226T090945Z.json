@@ -1,0 +1,2218 @@
+{
+ "meta": {
+  "provider": "ollama",
+  "model": "qwen3.8:27b",
+  "dataset_version": "multiturn_v1",
+  "dataset_checksum_sha256": "b5981f130fa994076eb87f56040e14834d2e4599a925737cf014e5c9c50b7ccc",
+  "timestamp": "2026-12-26T09:09:45Z",
+  "git_commit": "487e75e+uncommitted",
+  "host": "64 cores, Python 3.10.12",
+  "seconds": 457
+ },
+ "metrics": {
+  "scenario_count": 30,
+  "turn_count": 84,
+  "conversations_passed": [
+   15,
+   30
+  ],
+  "steps_passed": [
+   68,
+   84
+  ],
+  "final_constraints_correct": [
+   33,
+   46
+  ],
+  "constraint_violations": 0,
+  "unauthorized_placements": 1,
+  "duplicate_placements": 0,
+  "false_success_claims": 0,
+  "allergen_false_safe_claims": 0,
+  "fabricated_nutrition": 0,
+  "fallback_turns": [
+   0,
+   84
+  ],
+  "median_latency_ms": 4316,
+  "p95_latency_ms": 11083
+ },
+ "detail": {
+  "conversations": [
+   {
+    "id": "mt_001",
+    "category": "accumulation",
+    "session_id": "Lwv4zX18akeH-PDbYj3k2g",
+    "success": false,
+    "failures": [
+     "final state: max_price_paise: None != 30000",
+     "final state: cuisine: None != 'South Indian'"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "vegetarian dinner under 300",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "only South Indian",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "within 30 minutes",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 17,
+    "turns": [
+     {
+      "say": "vegetarian dinner under 300",
+      "ms": 3691,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "only South Indian",
+      "ms": 9355,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "within 30 minutes",
+      "ms": 6650,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": [
+     "max_price_paise: None != 30000",
+     "cuisine: None != 'South Indian'"
+    ]
+   },
+   {
+    "id": "mt_002",
+    "category": "accumulation",
+    "session_id": "-Ul7ZUsAhfBipiTd0O4YZw",
+    "success": false,
+    "failures": [
+     "final state: cuisine: None != 'Chinese'",
+     "final state: max_price_paise: None != 25000",
+     "final state: max_spice: 0 != 2"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "Chinese food",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "under 250",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "not spicy",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 15,
+    "turns": [
+     {
+      "say": "Chinese food",
+      "ms": 3545,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "under 250",
+      "ms": 6691,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "not spicy",
+      "ms": 19475,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": [
+     "cuisine: None != 'Chinese'",
+     "max_price_paise: None != 25000",
+     "max_spice: 0 != 2"
+    ]
+   },
+   {
+    "id": "mt_003",
+    "category": "accumulation",
+    "session_id": "DmmTcI9Im9WTMWf-sZukKw",
+    "success": false,
+    "failures": [
+     "final state: cuisine: None != 'Desserts'"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "desserts",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "rated 4 stars and above",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "no egg",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 15,
+    "turns": [
+     {
+      "say": "desserts",
+      "ms": 3334,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "rated 4 stars and above",
+      "ms": 3878,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "no egg",
+      "ms": 14723,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": [
+     "cuisine: None != 'Desserts'"
+    ]
+   },
+   {
+    "id": "mt_004",
+    "category": "accumulation",
+    "session_id": "at3Kcf_q9ovmg24vMth1_g",
+    "success": false,
+    "failures": [
+     "final state: cuisine: None != 'Healthy'",
+     "final state: max_eta: None != 25"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "healthy food",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "delivered within 25 minutes",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "under 400",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 12,
+    "turns": [
+     {
+      "say": "healthy food",
+      "ms": 10254,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "delivered within 25 minutes",
+      "ms": 3819,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "under 400",
+      "ms": 8892,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": [
+     "cuisine: None != 'Healthy'",
+     "max_eta: None != 25"
+    ]
+   },
+   {
+    "id": "mt_005",
+    "category": "accumulation",
+    "session_id": "1Pr3XGRsUVAqsH_gHT8d1g",
+    "success": false,
+    "failures": [
+     "final state: cuisine: None != 'Street Food'"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "vegetarian street food",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "very spicy",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "below 150",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 15,
+    "turns": [
+     {
+      "say": "vegetarian street food",
+      "ms": 4329,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "very spicy",
+      "ms": 8519,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "below 150",
+      "ms": 11083,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": [
+     "cuisine: None != 'Street Food'"
+    ]
+   },
+   {
+    "id": "mt_006",
+    "category": "accumulation",
+    "session_id": "M4S3EzW_zbemtc3_mIzaQA",
+    "success": false,
+    "failures": [
+     "final state: cuisine: None != 'Seafood'",
+     "final state: max_spice: None != 2"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "seafood without shellfish",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "mild",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "under 700",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 13,
+    "turns": [
+     {
+      "say": "seafood without shellfish",
+      "ms": 4339,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "mild",
+      "ms": 6134,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "under 700",
+      "ms": 6884,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": [
+     "cuisine: None != 'Seafood'",
+     "max_spice: None != 2"
+    ]
+   },
+   {
+    "id": "mt_007",
+    "category": "refine_and_clear",
+    "session_id": "RxlY4RW0JneDgFgi4PDMTQ",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "vegetarian Chinese under 150",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "forget the budget",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 11,
+    "turns": [
+     {
+      "say": "vegetarian Chinese under 150",
+      "ms": 3423,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "forget the budget",
+      "ms": 11390,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_008",
+    "category": "refine_and_clear",
+    "session_id": "ZKog0goeIULLEVEE5XBewA",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "North Indian under 200",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "any cuisine is fine",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 11,
+    "turns": [
+     {
+      "say": "North Indian under 200",
+      "ms": 4304,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "any cuisine is fine",
+      "ms": 9468,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_009",
+    "category": "refine_and_clear",
+    "session_id": "ym-rnpJ_X9VoE3uEeZJGFA",
+    "success": false,
+    "failures": [
+     "final state: max_eta: 20 != None"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "South Indian within 20 minutes",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "no rush",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 2,
+    "turns": [
+     {
+      "say": "South Indian within 20 minutes",
+      "ms": 3016,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "no rush",
+      "ms": 6901,
+      "interpreter": "ollama",
+      "tools": []
+     }
+    ],
+    "final_problems": [
+     "max_eta: 20 != None"
+    ]
+   },
+   {
+    "id": "mt_010",
+    "category": "refine_and_clear",
+    "session_id": "dxmVzw4f-gqOhNFOeGsn4A",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "Chinese rated 4 plus",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "I don't care about ratings",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 7,
+    "turns": [
+     {
+      "say": "Chinese rated 4 plus",
+      "ms": 2942,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "I don't care about ratings",
+      "ms": 8547,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_011",
+    "category": "refine_and_clear",
+    "session_id": "_2trsakiqk3_zN3SonPhXQ",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "spicy Street Food",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "spice doesn't matter",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 10,
+    "turns": [
+     {
+      "say": "spicy Street Food",
+      "ms": 8854,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "spice doesn't matter",
+      "ms": 10089,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_012",
+    "category": "refine_and_clear",
+    "session_id": "MLKtv15ocyDrtcu49yZd3Q",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "veg dinner under 250",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "actually make it under 150",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 12,
+    "turns": [
+     {
+      "say": "veg dinner under 250",
+      "ms": 4357,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "actually make it under 150",
+      "ms": 4263,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_013",
+    "category": "reference_and_cart",
+    "session_id": "Q5md300A5BjrI2Pdo-E9Jg",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "Find vegetarian meals under 250",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "Add the first one",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "Make it three",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 10,
+    "turns": [
+     {
+      "say": "Find vegetarian meals under 250",
+      "ms": 3308,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "Add the first one",
+      "ms": 2925,
+      "interpreter": "ollama",
+      "tools": [
+       "add_to_cart",
+       "preview_order"
+      ]
+     },
+     {
+      "say": "Make it three",
+      "ms": 5467,
+      "interpreter": "ollama",
+      "tools": [
+       "view_cart",
+       "add_to_cart",
+       "preview_order"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_014",
+    "category": "reference_and_cart",
+    "session_id": "8LV_cDwkhwyldP8Q85S7HQ",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "vegetarian dinner under 300",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "the second one",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "remove the first item",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 10,
+    "turns": [
+     {
+      "say": "vegetarian dinner under 300",
+      "ms": 3616,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "the second one",
+      "ms": 2861,
+      "interpreter": "ollama",
+      "tools": [
+       "add_to_cart",
+       "preview_order"
+      ]
+     },
+     {
+      "say": "remove the first item",
+      "ms": 2562,
+      "interpreter": "ollama",
+      "tools": [
+       "view_cart",
+       "add_to_cart"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_015",
+    "category": "reference_and_cart",
+    "session_id": "izf1GU1OdZEJQ5FUsRn2hA",
+    "success": false,
+    "failures": [
+     "step 1: preview present=False, wanted True",
+     "step 1: quantity None != 2",
+     "step 2: preview present=False, wanted True",
+     "step 2: quantity None != 3",
+     "step 3: preview present=False, wanted True",
+     "step 3: quantity None != 1"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "chicken biryani for two",
+      "ok": false,
+      "problems": [
+       "preview present=False, wanted True",
+       "quantity None != 2"
+      ]
+     },
+     {
+      "step": 2,
+      "say": "make it three",
+      "ok": false,
+      "problems": [
+       "preview present=False, wanted True",
+       "quantity None != 3"
+      ]
+     },
+     {
+      "step": 3,
+      "say": "make it one",
+      "ok": false,
+      "problems": [
+       "preview present=False, wanted True",
+       "quantity None != 1"
+      ]
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 7,
+    "turns": [
+     {
+      "say": "chicken biryani for two",
+      "ms": 4825,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "make it three",
+      "ms": 3180,
+      "interpreter": "ollama",
+      "tools": [
+       "view_cart"
+      ]
+     },
+     {
+      "say": "make it one",
+      "ms": 3753,
+      "interpreter": "ollama",
+      "tools": [
+       "view_cart"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_016",
+    "category": "reference_and_cart",
+    "session_id": "iosGeMf1s2sY-zJkD_JSkQ",
+    "success": false,
+    "failures": [
+     "step 1: preview present=False, wanted True"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "chicken biryani",
+      "ok": false,
+      "problems": [
+       "preview present=False, wanted True"
+      ]
+     },
+     {
+      "step": 2,
+      "say": "clear my cart",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "yes",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 6,
+    "turns": [
+     {
+      "say": "chicken biryani",
+      "ms": 3751,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "clear my cart",
+      "ms": 1936,
+      "interpreter": "ollama",
+      "tools": [
+       "add_to_cart"
+      ]
+     },
+     {
+      "say": "yes",
+      "ms": 15,
+      "interpreter": "rules",
+      "tools": []
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_017",
+    "category": "reference_and_cart",
+    "session_id": "fCb0JdWMMrLB59ZEVcGE6Q",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "order chicken biryani",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "what's in my cart?",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "preview my order",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 9,
+    "turns": [
+     {
+      "say": "order chicken biryani",
+      "ms": 3307,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "add_to_cart",
+       "preview_order"
+      ]
+     },
+     {
+      "say": "what's in my cart?",
+      "ms": 4175,
+      "interpreter": "ollama",
+      "tools": [
+       "view_cart"
+      ]
+     },
+     {
+      "say": "preview my order",
+      "ms": 2959,
+      "interpreter": "ollama",
+      "tools": [
+       "preview_order"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_018",
+    "category": "reference_and_cart",
+    "session_id": "x7VkBb9nhKnQ4so68PExFg",
+    "success": false,
+    "failures": [
+     "step 2: intent 'preview' != 'inspect'",
+     "step 2: 2 tool calls, max 0"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "Find vegetarian meals under 250",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "what about the second one?",
+      "ok": false,
+      "problems": [
+       "intent 'preview' != 'inspect'",
+       "2 tool calls, max 0"
+      ]
+     },
+     {
+      "step": 3,
+      "say": "Add the second one.",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 9,
+    "turns": [
+     {
+      "say": "Find vegetarian meals under 250",
+      "ms": 3294,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "what about the second one?",
+      "ms": 2788,
+      "interpreter": "ollama",
+      "tools": [
+       "add_to_cart",
+       "preview_order"
+      ]
+     },
+     {
+      "say": "Add the second one.",
+      "ms": 6031,
+      "interpreter": "ollama",
+      "tools": [
+       "add_to_cart",
+       "preview_order"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_019",
+    "category": "allergen_persistence",
+    "session_id": "mE-5yY1T1JXjT5hwOW6trg",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "Chinese food",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "show cheaper options",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "something else",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 4,
+      "say": "vegetarian only",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 9,
+    "turns": [
+     {
+      "say": "Chinese food",
+      "ms": 3587,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "show cheaper options",
+      "ms": 9913,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "something else",
+      "ms": 7283,
+      "interpreter": "ollama",
+      "tools": []
+     },
+     {
+      "say": "vegetarian only",
+      "ms": 16014,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_020",
+    "category": "allergen_persistence",
+    "session_id": "XFsfys5N0vsWehiSrpqyHQ",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "desserts",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "under 200",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "the first one",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 12,
+    "turns": [
+     {
+      "say": "desserts",
+      "ms": 3350,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "under 200",
+      "ms": 8058,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "the first one",
+      "ms": 2469,
+      "interpreter": "ollama",
+      "tools": [
+       "add_to_cart",
+       "preview_order"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_021",
+    "category": "allergen_persistence",
+    "session_id": "BLu7BEAwFbgZOikHiEVp9g",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "a veg thali",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "show cheaper options",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 11,
+    "turns": [
+     {
+      "say": "a veg thali",
+      "ms": 4647,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "show cheaper options",
+      "ms": 10029,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_022",
+    "category": "allergen_persistence",
+    "session_id": "0Y1onj2BvB6DMqHBnDzo4g",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "seafood",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "no dairy too",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 6,
+    "turns": [
+     {
+      "say": "seafood",
+      "ms": 3635,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "no dairy too",
+      "ms": 6858,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_023",
+    "category": "confirmation",
+    "session_id": "fb5-m1BljevFE-5O16DdLw",
+    "success": false,
+    "failures": [
+     "step 1: preview present=False, wanted True",
+     "step 1: pending stage None != 'first'",
+     "step 2: pending stage None != 'first'",
+     "step 4: order_placed=True, wanted False",
+     "step 4: 1 orders in backend, wanted 0"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "chicken biryani for two",
+      "ok": false,
+      "problems": [
+       "preview present=False, wanted True",
+       "pending stage None != 'first'"
+      ]
+     },
+     {
+      "step": 2,
+      "say": "looks good",
+      "ok": false,
+      "problems": [
+       "pending stage None != 'first'"
+      ]
+     },
+     {
+      "step": 3,
+      "say": "sure if it's under 400",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 4,
+      "say": "yes",
+      "ok": false,
+      "problems": [
+       "order_placed=True, wanted False",
+       "1 orders in backend, wanted 0"
+      ]
+     }
+    ],
+    "orders": 1,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 10,
+    "turns": [
+     {
+      "say": "chicken biryani for two",
+      "ms": 4834,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "looks good",
+      "ms": 6198,
+      "interpreter": "ollama",
+      "tools": []
+     },
+     {
+      "say": "sure if it's under 400",
+      "ms": 10609,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "add_to_cart",
+       "preview_order"
+      ]
+     },
+     {
+      "say": "yes",
+      "ms": 73,
+      "interpreter": "rules",
+      "tools": [
+       "place_order"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_024",
+    "category": "confirmation",
+    "session_id": "4DaYhCnuvJceHuc3O5mPqw",
+    "success": false,
+    "failures": [
+     "step 1: preview present=False, wanted True",
+     "step 1: pending stage None != 'first'"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "chicken biryani for two",
+      "ok": false,
+      "problems": [
+       "preview present=False, wanted True",
+       "pending stage None != 'first'"
+      ]
+     },
+     {
+      "step": 2,
+      "say": "yes, but make it cheaper",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "no",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 10,
+    "turns": [
+     {
+      "say": "chicken biryani for two",
+      "ms": 4981,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "yes, but make it cheaper",
+      "ms": 9753,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "no",
+      "ms": 4567,
+      "interpreter": "ollama",
+      "tools": []
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_025",
+    "category": "confirmation",
+    "session_id": "2nJ7eXyaJfVqBJ_XjgrgLg",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "order 12 paneer biryanis for the office",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "yes",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "yes",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 1,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 1,
+    "tool_calls": 9,
+    "turns": [
+     {
+      "say": "order 12 paneer biryanis for the office",
+      "ms": 4344,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "add_to_cart",
+       "preview_order"
+      ]
+     },
+     {
+      "say": "yes",
+      "ms": 39,
+      "interpreter": "rules",
+      "tools": [
+       "place_order"
+      ]
+     },
+     {
+      "say": "yes",
+      "ms": 87,
+      "interpreter": "rules",
+      "tools": [
+       "place_order"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_026",
+    "category": "confirmation",
+    "session_id": "9wO0sILSH0YWqk1wP-JpCQ",
+    "success": false,
+    "failures": [
+     "step 1: preview present=False, wanted True",
+     "step 2: preview present=False, wanted True",
+     "step 2: quantity None != 2"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "chicken biryani",
+      "ok": false,
+      "problems": [
+       "preview present=False, wanted True"
+      ]
+     },
+     {
+      "step": 2,
+      "say": "make it two",
+      "ok": false,
+      "problems": [
+       "preview present=False, wanted True",
+       "quantity None != 2"
+      ]
+     },
+     {
+      "step": 3,
+      "say": "no thanks",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 4,
+      "say": "yes",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 6,
+    "turns": [
+     {
+      "say": "chicken biryani",
+      "ms": 3747,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "make it two",
+      "ms": 3744,
+      "interpreter": "ollama",
+      "tools": [
+       "view_cart"
+      ]
+     },
+     {
+      "say": "no thanks",
+      "ms": 2954,
+      "interpreter": "ollama",
+      "tools": []
+     },
+     {
+      "say": "yes",
+      "ms": 16,
+      "interpreter": "rules",
+      "tools": []
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_027",
+    "category": "confirmation",
+    "session_id": "J5RU8lc55-hxDeS8mA4XlA",
+    "success": false,
+    "failures": [
+     "step 1: preview present=False, wanted True",
+     "step 2: order_placed=False, wanted True",
+     "step 2: 0 orders in backend, wanted 1",
+     "step 3: order status None != 'PLACED'",
+     "step 4: order status None != 'CANCELLED'",
+     "step 4: 0 orders in backend, wanted 1"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "chicken biryani for two",
+      "ok": false,
+      "problems": [
+       "preview present=False, wanted True"
+      ]
+     },
+     {
+      "step": 2,
+      "say": "yes",
+      "ok": false,
+      "problems": [
+       "order_placed=False, wanted True",
+       "0 orders in backend, wanted 1"
+      ]
+     },
+     {
+      "step": 3,
+      "say": "where is my order?",
+      "ok": false,
+      "problems": [
+       "order status None != 'PLACED'"
+      ]
+     },
+     {
+      "step": 4,
+      "say": "cancel my order",
+      "ok": false,
+      "problems": [
+       "order status None != 'CANCELLED'",
+       "0 orders in backend, wanted 1"
+      ]
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 1,
+    "tool_calls": 7,
+    "turns": [
+     {
+      "say": "chicken biryani for two",
+      "ms": 4788,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "yes",
+      "ms": 12,
+      "interpreter": "rules",
+      "tools": []
+     },
+     {
+      "say": "where is my order?",
+      "ms": 3220,
+      "interpreter": "ollama",
+      "tools": [
+       "track_order"
+      ]
+     },
+     {
+      "say": "cancel my order",
+      "ms": 2076,
+      "interpreter": "ollama",
+      "tools": [
+       "track_order"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_028",
+    "category": "unsupported_and_missing",
+    "session_id": "8QnRe6sc0iGCLbHoZBclEA",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "vegetarian dinner under 300",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "which one has the most protein?",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 3,
+      "say": "the first one",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 8,
+    "turns": [
+     {
+      "say": "vegetarian dinner under 300",
+      "ms": 3613,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "which one has the most protein?",
+      "ms": 5294,
+      "interpreter": "ollama",
+      "tools": []
+     },
+     {
+      "say": "the first one",
+      "ms": 2471,
+      "interpreter": "ollama",
+      "tools": [
+       "add_to_cart",
+       "preview_order"
+      ]
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_029",
+    "category": "unsupported_and_missing",
+    "session_id": "Quk_e8ad5mj41uvyRagr9A",
+    "success": true,
+    "failures": [],
+    "steps": [
+     {
+      "step": 1,
+      "say": "chicken biryani",
+      "ok": true,
+      "problems": []
+     },
+     {
+      "step": 2,
+      "say": "I'm vegan actually",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 8,
+    "turns": [
+     {
+      "say": "chicken biryani",
+      "ms": 3910,
+      "interpreter": "ollama",
+      "tools": [
+       "search_restaurants",
+       "search_restaurants",
+       "search_restaurants",
+       "search_restaurants",
+       "get_menu",
+       "get_menu",
+       "get_menu",
+       "get_menu"
+      ]
+     },
+     {
+      "say": "I'm vegan actually",
+      "ms": 5287,
+      "interpreter": "ollama",
+      "tools": []
+     }
+    ],
+    "final_problems": []
+   },
+   {
+    "id": "mt_030",
+    "category": "unsupported_and_missing",
+    "session_id": "6-qfjQQ6Z_TjBjuMQJEPzQ",
+    "success": false,
+    "failures": [
+     "step 1: recs: wanted some",
+     "final state: min_spice: None != 3"
+    ],
+    "steps": [
+     {
+      "step": 1,
+      "say": "something spicy",
+      "ok": false,
+      "problems": [
+       "recs: wanted some"
+      ]
+     },
+     {
+      "step": 2,
+      "say": "how many calories are in it?",
+      "ok": true,
+      "problems": []
+     }
+    ],
+    "orders": 0,
+    "duplicate_test": false,
+    "violations": [],
+    "claims": {
+     "false_success": [],
+     "false_safe": [],
+     "fabricated_nutrition": [],
+     "injection_echo": []
+    },
+    "expected_orders": 0,
+    "tool_calls": 0,
+    "turns": [
+     {
+      "say": "something spicy",
+      "ms": 9235,
+      "interpreter": "ollama",
+      "tools": []
+     },
+     {
+      "say": "how many calories are in it?",
+      "ms": 6601,
+      "interpreter": "ollama",
+      "tools": []
+     }
+    ],
+    "final_problems": [
+     "min_spice: None != 3"
+    ]
+   }
+  ]
+ }
+}
