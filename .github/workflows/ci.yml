@@ -196,6 +196,16 @@ jobs:
             curl -sk -o /dev/null -w '%{http_code}\n' -X POST https://localhost/api/auth/login -H 'Content-Type: application/json' -H "X-Forwarded-For: 10.9.9.$i" -d '{"email":"nobody@example.com","password":"wrong password"}'
           done | sort | uniq -c | tee codes.txt
           grep -q 429 codes.txt
+      - name: Hugging Face Space image - builds, starts in production mode against Postgres, passes the smoke test
+        run: |
+          . deploy/annotate.sh
+          docker build -f deploy/hf/Dockerfile -t twiggy-hf:ci . > hfbuild.out 2>&1 || { annotate "HF image build failed" hfbuild.out; exit 1; }
+          net=$(docker network ls --format '{{.Name}}' | grep internal | head -1)
+          docker run -d --name hf --network "$net" -p 7861:7860 -e DATABASE_URL="postgresql://twiggy:${POSTGRES_PASSWORD}@db:5432/twiggy" twiggy-hf:ci
+          for i in $(seq 1 60); do curl -fs localhost:7861/health/ready >/dev/null && break; sleep 2; done
+          python3 deploy/smoke.py http://localhost:7861 > hfsmoke.out 2>&1 || { annotate "HF image smoke failed" hfsmoke.out; docker logs hf > hflog.out 2>&1; annotate "HF container log" hflog.out 20; exit 1; }
+          tail -n 3 hfsmoke.out
+          docker rm -f hf
       - if: always()
         run: docker compose logs --tail=80 || true
       - if: always()
