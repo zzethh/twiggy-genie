@@ -8,13 +8,16 @@ Needs EVAL_TOKEN_ENABLED=true (the default) so a throwaway user can be created. 
 """
 import json
 import re
+import ssl
 import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-BASE = (sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "http://localhost:8000").rstrip("/")
+_POSITIONAL = [a for a in sys.argv[1:] if not a.startswith("--")]
+BASE = (_POSITIONAL[0] if _POSITIONAL else "http://localhost:8000").rstrip("/")
+CTX = ssl._create_unverified_context() if "--insecure" in sys.argv else None  # only for a local Caddy with its internal CA
 STATE = Path(__file__).resolve().parent / ".smoke-state.json"
 results: list[tuple[str, bool, str]] = []
 
@@ -24,7 +27,7 @@ def call(method, path, body=None, token=None, headers=None, raw=False, timeout=6
                                  headers={**({"Content-Type": "application/json"} if body is not None else {}),
                                           **({"Authorization": f"Bearer {token}"} if token else {}), **(headers or {})})
     try:
-        res = urllib.request.urlopen(req, timeout=timeout)
+        res = urllib.request.urlopen(req, timeout=timeout, context=CTX)
     except urllib.error.HTTPError as exc:
         res = exc
     data = res.read()
@@ -39,7 +42,7 @@ def check(name, ok, detail=""):
 def stream(token, message):
     req = urllib.request.Request(BASE + "/api/agent/chat/stream", method="POST", data=json.dumps({"message": message}).encode(),
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"})
-    res = urllib.request.urlopen(req, timeout=120)
+    res = urllib.request.urlopen(req, timeout=120, context=CTX)
     events, stamps, current = [], [], None
     for line in res:
         line = line.decode().rstrip("\n")
@@ -56,8 +59,14 @@ def main() -> int:
     print(f"smoke test against {BASE}{' (after restart)' if after else ''}")
     s, _, body = call("GET", "/health/ready")
     check("health/ready", s == 200 and (body.get("status") == "ready" if isinstance(body, dict) else False), str(body)[:120])
+    s, _, body = call("GET", "/health/live")
+    check("health/live", s == 200 and isinstance(body, dict) and body.get("status") == "ok")
     s, h, html = call("GET", "/")
     check("frontend HTML", s == 200 and "text/html" in h.get("Content-Type", "") and 'id="root"' in html)
+    check("security headers", h.get("X-Content-Type-Options") == "nosniff" and h.get("X-Frame-Options") == "DENY"
+          and "frame-ancestors 'none'" in (h.get("Content-Security-Policy") or "") and bool(h.get("X-Request-ID")))
+    if BASE.startswith("https://"):
+        check("HSTS over HTTPS", "max-age" in (h.get("Strict-Transport-Security") or ""))
     asset = re.search(r'src="(/assets/[^"]+\.js)"', html or "")
     check("static asset", bool(asset) and call("GET", asset.group(1), raw=True)[0] == 200)
     s, _, body = call("POST", "/api/nothing-here", {})
