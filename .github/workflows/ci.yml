@@ -184,9 +184,11 @@ jobs:
           [ $fail = 0 ] || exit 1
       - name: HTTPS through Caddy (internal CA for localhost), SSE not buffered
         run: |
-          docker compose --profile https up -d --wait --wait-timeout 240
+          . deploy/annotate.sh
+          docker compose --profile https up -d --wait --wait-timeout 240 > up.out 2>&1 || { annotate "compose up (https) failed" up.out; docker compose logs caddy > caddy.out 2>&1; annotate "caddy log" caddy.out 20; exit 1; }
           for i in $(seq 1 30); do curl -fsk https://localhost/health/ready >/dev/null && break; sleep 2; done
-          python3 deploy/smoke.py https://localhost --insecure --after-restart
+          python3 deploy/smoke.py https://localhost --insecure --after-restart > https.out 2>&1 || { annotate "https smoke failed" https.out; docker compose logs caddy > caddy.out 2>&1; annotate "caddy log" caddy.out 15; docker compose ps > ps.out 2>&1; annotate "compose ps" ps.out 10; exit 1; }
+          cat https.out
           curl -sk -D - -o /dev/null https://localhost/ | grep -i strict-transport-security
       - name: "Trusted proxy - a spoofed X-Forwarded-For sent through Caddy does not give a client its own budget"
         run: |
