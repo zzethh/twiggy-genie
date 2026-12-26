@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
 import { demoToken, getMeta, login, signup } from "../api/endpoints";
@@ -16,6 +16,17 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 }
 const input = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2 text-sm";
 
+// True once `active` has been continuously true for `ms`: lets us say something honest only when a request is actually slow.
+function useDelayed(active: boolean, ms: number) {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!active) { setLate(false); return; }
+    const t = setTimeout(() => setLate(true), ms);
+    return () => clearTimeout(t);
+  }, [active, ms]);
+  return late;
+}
+
 export function AuthPage() {
   const { signIn, expired } = useAuth();
   const meta = useQuery({ queryKey: ["meta"], queryFn: getMeta, staleTime: Infinity });
@@ -24,6 +35,7 @@ export function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ email: "", password: "", name: "", city: "", diet: "nonveg" as Diet, budget: "", allergens: [] as string[], other: "" });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const slow = useDelayed(meta.isPending || busy, 3000);
   const city = f.city || meta.data?.cities[0] || "";
   const allergens = [...f.allergens, ...f.other.split(",").map((s) => s.trim()).filter(Boolean)];
   const budget = f.budget ? Number(f.budget) : undefined;
@@ -74,7 +86,8 @@ export function AuthPage() {
         ))}
       </div>
       <form onSubmit={submit} className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm" aria-label={tab === "signin" ? "Sign in" : tab === "signup" ? "Create account" : "Quick demo"}>
-        {meta.isError && <Notice tone="error">Can't reach the server.</Notice>}
+        {slow && !meta.isError && <Notice tone="info">Connecting to the demo. The free-tier host can take up to about a minute to wake after inactivity; there is nothing you need to do.</Notice>}
+        {meta.isError && <Notice tone="error" action={<Button type="button" variant="secondary" disabled={meta.isFetching} onClick={() => void meta.refetch()}>{meta.isFetching ? "Trying..." : "Retry"}</Button>}>The demo server isn't responding yet. It may still be waking up, so try again in a few seconds.</Notice>}
         {tab !== "demo" && <Field id="email" label="Email"><input id="email" type="email" autoComplete="email" required className={input} value={f.email} onChange={(e) => set("email", e.target.value)} /></Field>}
         {tab !== "demo" && <Field id="password" label="Password"><input id="password" type="password" required minLength={tab === "signup" ? 8 : 1} autoComplete={tab === "signin" ? "current-password" : "new-password"} className={input} value={f.password} onChange={(e) => set("password", e.target.value)} /></Field>}
         {tab === "signup" && <Field id="name" label="Name (optional)"><input id="name" className={input} value={f.name} onChange={(e) => set("name", e.target.value)} /></Field>}

@@ -5,10 +5,12 @@ export type Credentials = { token: string };
 export type SignupInput = { email: string; password: string; name?: string; diet: Diet; allergens: string[]; city: string; budget?: number };
 export type DemoInput = { diet: Diet; allergens: string[]; city: string; budget?: number };
 
-export const getMeta = () => api<Meta>("/cities");
-export const signup = (b: SignupInput) => api<Credentials>("/auth/signup", { method: "POST", body: b });
-export const login = (email: string, password: string) => api<Credentials>("/auth/login", { method: "POST", body: { email, password } });
-export const demoToken = (b: DemoInput) => api<Credentials>("/eval/token", { method: "POST", body: b });
+// Free-tier hosting can need about a minute to wake after inactivity, so the first calls get a longer timeout than the default.
+const COLD_START_MS = 75_000;
+export const getMeta = () => api<Meta>("/cities", { timeoutMs: COLD_START_MS });
+export const signup = (b: SignupInput) => api<Credentials>("/auth/signup", { method: "POST", body: b, timeoutMs: COLD_START_MS });
+export const login = (email: string, password: string) => api<Credentials>("/auth/login", { method: "POST", body: { email, password }, timeoutMs: COLD_START_MS });
+export const demoToken = (b: DemoInput) => api<Credentials>("/eval/token", { method: "POST", body: b, timeoutMs: COLD_START_MS });
 export const getProfile = () => api<Profile>("/me");
 export const updateProfile = (b: Partial<{ city: string; diet: Diet; allergens: string[]; budget: number }>) => api<Profile>("/me", { method: "PATCH", body: b });
 

@@ -107,3 +107,25 @@ test("phone navigation switches between browsing and Genie without losing the ch
   expect(content.className).not.toContain("hidden");
 });
 import { within } from "@testing-library/react";
+
+test("a slow first request says the free-tier host may be waking up, and only once it is actually slow", async () => {
+  vi.mocked(api.getMeta).mockImplementation(() => new Promise(() => {})); // never answers: a cold start
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    mount();
+    expect(screen.queryByText(/Connecting to the demo/)).toBeNull();
+    await vi.advanceTimersByTimeAsync(3100);
+    expect(await screen.findByText(/Connecting to the demo/)).toBeInTheDocument();
+    expect(screen.getByText(/up to about a minute/)).toBeInTheDocument();
+  } finally { vi.useRealTimers(); }
+});
+
+test("when the server does not answer there is an honest error with a retry that works", async () => {
+  vi.mocked(api.getMeta).mockRejectedValueOnce(new ApiError(0, "TIMEOUT", "The server took too long to answer."));
+  mount();
+  expect(await screen.findByText(/demo server isn't responding yet/)).toBeInTheDocument();
+  expect(screen.queryByText(/Connecting to the demo/)).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => expect(screen.queryByText(/demo server isn't responding yet/)).toBeNull());
+  expect(api.getMeta).toHaveBeenCalledTimes(2);
+});
