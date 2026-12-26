@@ -63,4 +63,12 @@ Render dashboard screenshot supplied by the owner: "Deploy succeeded | Live", so
 - The served frontend bundle is `index-B8IoK6y8.js`, identical to the bundle built locally from `fd98994`, so the UI changes (order-card refresh, cold-start notice) are live.
 - `deploy/verify_public.py`: 14/14 (inside it `deploy/smoke.py`: 26/26), table above.
 - Automated browser check (Playwright, script run against the live site, not a manual check): demo login, `Find vegetarian meals under ₹300`, `add option 1`, `checkout`, `yes`; the order card in the chat then changed by itself from "Order placed" to "Accepted by the restaurant" (36 s), "Being prepared" (63 s) and "Out for delivery" (90 s) without any reload.
-- NOT RUN after this deploy: `smoke.py --after-restart` (needs a real service restart from the Render dashboard; the earlier restart check was against `f1626ab`), the "Connecting to the demo" cold-start notice against a really sleeping instance, scheduled keepalive executions.
+- NOT RUN: the "Connecting to the demo" cold-start notice against a really sleeping instance, scheduled keepalive executions.
+
+## Restart verification of `fd98994` (2026-12-27)
+Owner performed Manual Deploy > Restart service on Render and reported the service healthy again and still running `fd98994`. The order and token were created by `deploy/verify_public.py` against this same build immediately before the restart (state in `deploy/.smoke-state.json`, git-ignored).
+- `deploy/smoke.py https://twiggy-genie-wdco.onrender.com --after-restart`: **9/9 passed**, including `order survived the restart` and `order readable after restart`. The pre-restart token still authenticated, so tokens persist (they are stored hashed in Neon).
+- `/health/live` 200 (0.35 s), `/health/ready` 200 (0.83 s), `Strict-Transport-Security: max-age=31536000`.
+- MCP: `/mcp` without a token returns 401; with a fresh eval token a real MCP client lists exactly the eight tools and `search_restaurants` succeeds.
+- Tested application commit: `fd98994`. Everything committed after it is documentation only (this file, the checklist); the tag `v1.0.0-rc3` points at the documentation commit that records this result, not at a different build.
+- Still not covered: a long idle spin-down/cold start from a sleeping instance, and manual browser verification of the newest build (owner's manual run was on `f1626ab`).
