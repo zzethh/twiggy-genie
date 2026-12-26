@@ -255,3 +255,15 @@ def test_off_schema_intents_are_mapped_onto_schema_intents(reply, intent, field)
 def test_aliases_never_widen_what_a_model_can_say(dangerous):
     with pytest.raises(ProviderError):
         asyncio.run(Interpreter(MockProvider([json.dumps({"intent": dangerous})] * 2), fallback=False).interpret("hi", {"options": [], "waiting_for_yes": False}))
+
+
+def test_when_readers_disagree_between_asking_and_adding_the_safer_reading_wins():
+    out, _ = check({"intent": "select", "option_index": 2}, "what about the second one?")
+    assert out.intent == "inspect" and out.option_index == 2
+    out, _ = check({"intent": "select", "option_index": 2}, "add the second one")
+    assert out.intent == "select"  # an explicit instruction to add stays an add
+
+
+def test_a_filter_removal_is_never_swallowed_by_an_unclear_reading():
+    out, report = check({"intent": "unclear"}, "no rush")
+    assert out.intent == "discover" and out.clear == ["max_eta"] and "intent:discover" in report["added"]

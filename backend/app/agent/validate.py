@@ -78,6 +78,11 @@ def validate(interp: Interpretation, message: str, rules: RulesReader | None = N
         dropped.append("intent:small_talk")
         return Interpretation(intent="unclear"), {"dropped": dropped, "added": added}
 
+    # --- "what about the second one?" is a question, not an order: when the two readers disagree, take the one that changes nothing
+    if rule_reading.intent == "inspect" and rule_reading.option_index and data["intent"] == "select":
+        dropped.append("intent:select")
+        data["intent"], data["option_index"] = "inspect", rule_reading.option_index
+
     # --- references to numbered options are read by code ("the second one", "what about the 2nd"), whatever the model said
     if rule_reading.intent in ("select", "inspect") and rule_reading.option_index and data["intent"] not in ("select", "inspect", "set_quantity", "swap_item", "remove_item"):
         dropped.append(f"intent:{data['intent']}")
@@ -161,6 +166,9 @@ def validate(interp: Interpretation, message: str, rules: RulesReader | None = N
             cleared.append(name)
             added.append(f"clear:{name}")
     data["clear"] = cleared
+    if cleared and data["intent"] == "unclear":  # "no rush" is a refinement of the current search, not a message to ask about
+        data["intent"] = "discover"
+        added.append("intent:discover")
     fields_of = {"max_price": ("max_price",), "cuisine": ("cuisine",), "restaurant": ("restaurant",), "min_rating": ("min_rating",),
                  "max_eta": ("max_eta",), "spice": ("min_spice", "max_spice"), "query": ("query",)}
     for name in cleared:  # "spice doesn't matter" must not also arrive as a spice value
