@@ -89,15 +89,20 @@ def build_provider(settings) -> LLMProvider | None:
         return None
     if kind == "ollama":
         return OllamaProvider(settings.llm_base_url, settings.llm_model, settings.llm_timeout_seconds)
-    if kind == "openai":
+    if kind in ("openai", "openai_compatible"):
         if not (settings.llm_base_url and settings.llm_model):
             raise ValueError("LLM_PROVIDER=openai needs LLM_BASE_URL and LLM_MODEL")
         return OpenAICompatibleProvider(settings.llm_base_url, settings.llm_model, settings.llm_api_key,
                                         settings.llm_timeout_seconds)
-    raise ValueError(f"unknown LLM_PROVIDER {settings.llm_provider!r} (use rules, openai or ollama)")
+    raise ValueError(f"unknown LLM_PROVIDER {settings.llm_provider!r} (use rules, openai, openai_compatible or ollama)")
+
+
+MAX_REPLY_CHARS = 8_000  # an interpretation is a few hundred characters; anything larger is not one
 
 
 def parse_json_object(text: str) -> dict:
+    if len(text) > MAX_REPLY_CHARS:
+        raise ProviderError("invalid", "reply too long")
     text = text.strip()
     if text.startswith("```"):
         text = text.strip("`")
