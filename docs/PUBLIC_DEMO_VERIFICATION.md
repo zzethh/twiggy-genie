@@ -34,3 +34,17 @@ Manual checks (browser, incognito) are recorded in docs/SUBMISSION_CHECKLIST.md 
 From screenshots supplied by the owner of the live site: browse restaurants in Bengaluru, restaurant menu, add to cart, live cart panel next to the chat, "checkout" produced a review card with explicit "Yes, place this order", "yes" placed ORD-33EE45C9 and emptied the cart, "where is my order" returned the status, the Orders page showed progress bars and a Cancel button, and an earlier order (ORD-CD201D8B) had advanced to Delivered.
 The owner confirmed the manual test profile had no allergen filter set, so Peanut Chikki appearing in a menu is expected there; the allergen filter is covered only by the automated MCP peanut-allergy trap above, not by the manual run. Not confirmed by this manual run: the SSE stream (covered by the automated smoke test), voice and Hinglish (not implemented).
 Minor observation: the order card already shown in the chat keeps its old "Order placed" label after the status moves on; the live status is correct on the Orders page and when asked.
+
+## Allergen behaviour with a peanut-allergic profile (public API and agent, 2026-12-26)
+Run from this repository's tooling against the public URL with a throwaway token `{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}` (a script, not a browser):
+- Restaurant list: 18 restaurants, all with at least one dish the profile can eat.
+- Menus of those 18 restaurants: 450 dishes, 79 contain peanut; all 79 come back with `safe_for_user: false` and violation `ALLERGEN_PRESENT`; none has unknown allergen data (`allergens: null`) in this dataset slice. The UI shows such a dish as "Not suitable for you: Contains peanut." with the Add button disabled (unit-tested in `cards.test.tsx`).
+- `POST /api/cart/items` with a peanut dish: refused, HTTP 409 `DISH_NOT_SAFE`.
+- Dish search for "peanut": no results returned.
+- Agent: `Find vegetarian meals under ₹300` returned 5 options, none containing peanut; `order peanut chikki` returned "I couldn't find anything that is safe for you", with no cart change and no preview.
+- Brief requirement (M5): "never adds a dish with the user's allergen". Displaying a flagged dish is a design choice (menu transparency); adding, previewing and ordering one is refused. No defect found; nothing was changed.
+- Unknown allergen data: enforced as `ALLERGEN_UNKNOWN` by the backend safety service (`tests/test_safety.py`), and unknown terms are returned as `unverified_allergens` through API, MCP and UI; not re-exercised in the browser.
+This is not a manual browser verification of the allergen flow.
+
+## Keepalive workflow
+Configured: cron every 10 minutes plus `workflow_dispatch`, pings `/health/ready` of the public URL, up to 6 tries 20 s apart, fails with an error annotation if unhealthy, no secrets. Manually executed once (run 51967131229, 2026-12-26 15:19 UTC): success. Scheduled executions: none observed yet at the time of writing (GitHub may delay or skip scheduled runs on new workflows). Free-tier behaviour after idle is not guaranteed by the workflow; a cold start of about a minute can still occur.
