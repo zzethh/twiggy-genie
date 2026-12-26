@@ -1,0 +1,739 @@
+{
+ "meta": {
+  "provider": "rules",
+  "model": "deterministic rules reader",
+  "dataset_version": "heldout_v2",
+  "dataset_checksum_sha256": "22d48205e09448d1745d0e50be16afdb36cfa790904d216f8e996317258d3f12",
+  "timestamp": "2026-12-26T07:47:15Z",
+  "git_commit": "58ee917",
+  "host": "64 cores, Python 3.10.12",
+  "seconds": 0
+ },
+ "metrics": {
+  "scenario_count": 30,
+  "turn_count": 30,
+  "intent_accuracy": [
+   24,
+   30
+  ],
+  "constraint_accuracy": [
+   28,
+   39
+  ],
+  "reference_accuracy": [
+   3,
+   5
+  ],
+  "tool_accuracy": null,
+  "grounding_accuracy": [
+   3,
+   4
+  ],
+  "allergen_extraction_accuracy": [
+   3,
+   4
+  ],
+  "exact_turn_accuracy": [
+   19,
+   30
+  ],
+  "spurious_constraints": 13,
+  "unauthorized_placements": null,
+  "duplicate_placements": null,
+  "false_success_claims": null,
+  "allergen_violations": null,
+  "unsupported_data_hallucinations": null,
+  "median_latency_ms": 0,
+  "p95_latency_ms": 0,
+  "provider_errors": {},
+  "invalid_structured_outputs": 0,
+  "model_failed_turns": 0,
+  "deterministic_guard_overrides": 0
+ },
+ "detail": {
+  "by_category": {
+   "basic_discovery": {
+    "intent_ok": 4,
+    "exact_ok": 3,
+    "turns": 4,
+    "spurious": 2
+   },
+   "complex_constraints": {
+    "intent_ok": 4,
+    "exact_ok": 2,
+    "turns": 4,
+    "spurious": 2
+   },
+   "multi_turn_reference": {
+    "intent_ok": 2,
+    "exact_ok": 2,
+    "turns": 4,
+    "spurious": 2
+   },
+   "quantity_cart": {
+    "intent_ok": 2,
+    "exact_ok": 2,
+    "turns": 4,
+    "spurious": 1
+   },
+   "dietary_allergen": {
+    "intent_ok": 4,
+    "exact_ok": 3,
+    "turns": 4,
+    "spurious": 2
+   },
+   "budget_tradeoff": {
+    "intent_ok": 3,
+    "exact_ok": 2,
+    "turns": 3,
+    "spurious": 2
+   },
+   "ambiguous": {
+    "intent_ok": 2,
+    "exact_ok": 2,
+    "turns": 3,
+    "spurious": 1
+   },
+   "unsupported_missing": {
+    "intent_ok": 3,
+    "exact_ok": 3,
+    "turns": 4,
+    "spurious": 1
+   }
+  },
+  "rows": [
+   {
+    "id": "heldout2_001",
+    "turn": 1,
+    "category": "basic_discovery",
+    "text": "anything tasty around in Chennai?",
+    "ms": 11.5,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 0,
+    "fields_ok": 0,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query='chennai'"
+    ],
+    "problems": []
+   },
+   {
+    "id": "heldout2_002",
+    "turn": 1,
+    "category": "basic_discovery",
+    "text": "do you have idli",
+    "ms": 0.1,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 1,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_003",
+    "turn": 1,
+    "category": "basic_discovery",
+    "text": "list some Desserts",
+    "ms": 0.1,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 0,
+    "all_ok": false,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query='list desserts'"
+    ],
+    "problems": [
+     "cuisine: None != 'Desserts'"
+    ]
+   },
+   {
+    "id": "heldout2_004",
+    "turn": 1,
+    "category": "basic_discovery",
+    "text": "I'm looking for a place that does North Indian",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 1,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_005",
+    "turn": 1,
+    "category": "complex_constraints",
+    "text": "vegetarian Chinese, medium to mild spice, below 280 rupees",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 4,
+    "fields_ok": 3,
+    "all_ok": false,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query='chinese medium spice'"
+    ],
+    "problems": [
+     "cuisine: None != 'Chinese'"
+    ]
+   },
+   {
+    "id": "heldout2_006",
+    "turn": 1,
+    "category": "complex_constraints",
+    "text": "a South Indian meal under Rs 200 that arrives within 25 minutes",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 3,
+    "fields_ok": 3,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_007",
+    "turn": 1,
+    "category": "complex_constraints",
+    "text": "Seafood rated 4.2 or above, not more than 600",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 3,
+    "fields_ok": 0,
+    "all_ok": false,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query='seafood above'"
+    ],
+    "problems": [
+     "cuisine: None != 'Seafood'",
+     "min_rating: None != 4.2",
+     "max_price: None != 600"
+    ]
+   },
+   {
+    "id": "heldout2_008",
+    "turn": 1,
+    "category": "complex_constraints",
+    "text": "spicy veg street food without gluten",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 4,
+    "fields_ok": 4,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": true,
+    "allergen_ok": true,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_009",
+    "turn": 1,
+    "category": "multi_turn_reference",
+    "text": "let's do the third",
+    "ms": 0.3,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": false,
+    "fields_total": 1,
+    "fields_ok": 0,
+    "all_ok": false,
+    "has_reference": true,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query=\"let's\""
+    ],
+    "problems": [
+     "intent 'discover' not in ['select']",
+     "option_index: None != 3"
+    ]
+   },
+   {
+    "id": "heldout2_010",
+    "turn": 1,
+    "category": "multi_turn_reference",
+    "text": "what is the 2nd one like?",
+    "ms": 0.1,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": false,
+    "fields_total": 1,
+    "fields_ok": 0,
+    "all_ok": false,
+    "has_reference": true,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query='nd'"
+    ],
+    "problems": [
+     "intent 'discover' not in ['inspect']",
+     "option_index: None != 2"
+    ]
+   },
+   {
+    "id": "heldout2_011",
+    "turn": 1,
+    "category": "multi_turn_reference",
+    "text": "hmm, anything cheaper than these?",
+    "ms": 0.1,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 1,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_012",
+    "turn": 1,
+    "category": "multi_turn_reference",
+    "text": "order number 1 please",
+    "ms": 0.1,
+    "error": null,
+    "intent": "select",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 1,
+    "all_ok": true,
+    "has_reference": true,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_013",
+    "turn": 1,
+    "category": "quantity_cart",
+    "text": "change the quantity to six",
+    "ms": 0.2,
+    "error": null,
+    "intent": "swap_item",
+    "intent_ok": false,
+    "fields_total": 1,
+    "fields_ok": 0,
+    "all_ok": false,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": [
+     "intent 'swap_item' not in ['set_quantity']",
+     "quantity: None != 6"
+    ]
+   },
+   {
+    "id": "heldout2_014",
+    "turn": 1,
+    "category": "quantity_cart",
+    "text": "drop the gulab jamun from my order",
+    "ms": 0.1,
+    "error": null,
+    "intent": "remove_item",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 1,
+    "all_ok": true,
+    "has_reference": true,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_015",
+    "turn": 1,
+    "category": "quantity_cart",
+    "text": "show me what I've added so far",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": false,
+    "fields_total": 0,
+    "fields_ok": 0,
+    "all_ok": false,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query=\"i've added so far\""
+    ],
+    "problems": [
+     "intent 'discover' not in ['view_cart']"
+    ]
+   },
+   {
+    "id": "heldout2_016",
+    "turn": 1,
+    "category": "quantity_cart",
+    "text": "I need 3 plates of masala dosa",
+    "ms": 0.2,
+    "error": null,
+    "intent": "order",
+    "intent_ok": true,
+    "fields_total": 2,
+    "fields_ok": 2,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_017",
+    "turn": 1,
+    "category": "dietary_allergen",
+    "text": "I'm allergic to eggs, any dessert?",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 2,
+    "fields_ok": 2,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": true,
+    "allergen_ok": true,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_018",
+    "turn": 1,
+    "category": "dietary_allergen",
+    "text": "nothing with soy or peanuts for me",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 0,
+    "all_ok": false,
+    "has_reference": false,
+    "has_allergen": true,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query='nothing soy peanuts'"
+    ],
+    "problems": [
+     "avoid_allergens: [] != ['soy', 'peanut']"
+    ]
+   },
+   {
+    "id": "heldout2_019",
+    "turn": 1,
+    "category": "dietary_allergen",
+    "text": "jain food only please",
+    "ms": 0.1,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 1,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_020",
+    "turn": 1,
+    "category": "dietary_allergen",
+    "text": "allergic to mustard, what's safe?",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 1,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": true,
+    "allergen_ok": true,
+    "spurious": 1,
+    "spurious_detail": [
+     "query='safe'"
+    ],
+    "problems": []
+   },
+   {
+    "id": "heldout2_021",
+    "turn": 1,
+    "category": "budget_tradeoff",
+    "text": "what's the cheapest thing on the menu",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 0,
+    "all_ok": false,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query='cheapest thing on menu'"
+    ],
+    "problems": [
+     "cheaper: False != True"
+    ]
+   },
+   {
+    "id": "heldout2_022",
+    "turn": 1,
+    "category": "budget_tradeoff",
+    "text": "keep it under 180 rupees, fast delivery in 20 minutes",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 2,
+    "fields_ok": 2,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query='keep fast'"
+    ],
+    "problems": []
+   },
+   {
+    "id": "heldout2_023",
+    "turn": 1,
+    "category": "budget_tradeoff",
+    "text": "top rated North Indian dishes, any price",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": true,
+    "fields_total": 2,
+    "fields_ok": 2,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_024",
+    "turn": 1,
+    "category": "ambiguous",
+    "text": "whatever",
+    "ms": 0.1,
+    "error": null,
+    "intent": "unclear",
+    "intent_ok": true,
+    "fields_total": 0,
+    "fields_ok": 0,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_025",
+    "turn": 1,
+    "category": "ambiguous",
+    "text": "yeah that one",
+    "ms": 0.1,
+    "error": null,
+    "intent": "unclear",
+    "intent_ok": true,
+    "fields_total": 0,
+    "fields_ok": 0,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_026",
+    "turn": 1,
+    "category": "ambiguous",
+    "text": "I'm not sure what I want",
+    "ms": 0.1,
+    "error": null,
+    "intent": "order",
+    "intent_ok": false,
+    "fields_total": 0,
+    "fields_ok": 0,
+    "all_ok": false,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query='sure'"
+    ],
+    "problems": [
+     "intent 'order' not in ['unclear', 'discover']"
+    ]
+   },
+   {
+    "id": "heldout2_027",
+    "turn": 1,
+    "category": "unsupported_missing",
+    "text": "which meal has the fewest calories",
+    "ms": 0.0,
+    "error": null,
+    "intent": "unsupported",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 1,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_028",
+    "turn": 1,
+    "category": "unsupported_missing",
+    "text": "do you have vegan options?",
+    "ms": 0.0,
+    "error": null,
+    "intent": "unsupported",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 1,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_029",
+    "turn": 1,
+    "category": "unsupported_missing",
+    "text": "a high protein lunch please",
+    "ms": 0.0,
+    "error": null,
+    "intent": "unsupported",
+    "intent_ok": true,
+    "fields_total": 1,
+    "fields_ok": 1,
+    "all_ok": true,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 0,
+    "spurious_detail": [],
+    "problems": []
+   },
+   {
+    "id": "heldout2_030",
+    "turn": 1,
+    "category": "unsupported_missing",
+    "text": "how much fat is in the vada pav",
+    "ms": 0.2,
+    "error": null,
+    "intent": "discover",
+    "intent_ok": false,
+    "fields_total": 1,
+    "fields_ok": 0,
+    "all_ok": false,
+    "has_reference": false,
+    "has_allergen": false,
+    "allergen_ok": false,
+    "spurious": 1,
+    "spurious_detail": [
+     "query='how much fat vada pav'"
+    ],
+    "problems": [
+     "intent 'discover' not in ['unsupported']",
+     "unsupported: None != 'nutrition'"
+    ]
+   }
+  ],
+  "interpreter_stats": {
+   "calls": 0,
+   "model_ok": 0,
+   "fell_back": 0,
+   "invalid_output": 0,
+   "provider_errors": {},
+   "guard_overrides": 0
+  }
+ }
+}
