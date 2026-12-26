@@ -1,9 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CartSummary, OrderPreviewCard, PlacedOrderCard, RecommendationCard, SecondConfirmation, ToolTrace, UnknownOutcome } from "./cards";
 import { DishCard, RestaurantCard } from "../restaurant/cards";
-import { option, preview } from "../../test/utils";
-import type { Dish, Restaurant } from "../../types";
+import { option, preview, renderWithClient } from "../../test/utils";
+import { listOrders } from "../../api/endpoints";
+import { ApiError } from "../../api/client";
+import type { Dish, Order, Restaurant } from "../../types";
+
+vi.mock("../../api/endpoints", async (orig) => ({ ...(await orig<typeof import("../../api/endpoints")>()), listOrders: vi.fn() }));
+const orders = vi.mocked(listOrders);
 
 const dish = (over: Partial<Dish> = {}): Dish => ({
   id: "D0001", restaurant_id: "R001", name: "Mysore Masala Dosa", veg_type: "veg", jain_friendly: false, spice_level: 4, allergens: ["peanut", "dairy"],
@@ -110,8 +115,9 @@ describe("chat cards", () => {
   });
 
   test("a placed order is shown from the backend's order, with a way to track it", async () => {
+    orders.mockResolvedValue({ items: [], total: 0 } as never);
     const open = vi.fn();
-    render(<PlacedOrderCard o={{ order_id: "ORD-1", status: "PLACED", restaurant: { id: "R001", name: "Chaat Hub 1" }, items: preview().items, total: 686, eta_minutes: 37 }} onOpenOrders={open} />);
+    renderWithClient(<PlacedOrderCard o={{ order_id: "ORD-1", status: "PLACED", restaurant: { id: "R001", name: "Chaat Hub 1" }, items: preview().items, total: 686, eta_minutes: 37 }} onOpenOrders={open} />);
     expect(screen.getByText("Order ORD-1 placed")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Track this order" }));
     expect(open).toHaveBeenCalled();
@@ -134,5 +140,42 @@ describe("chat cards", () => {
     render(<ul><RecommendationCard o={option(1, { dish_name: "<img src=x onerror=alert(1)>", reason: "<b>bold</b>" })} enabled onSend={vi.fn()} /></ul>);
     expect(document.querySelector("img")).toBeNull();
     expect(screen.getByText(/<img src=x/)).toBeInTheDocument();
+  });
+});
+
+
+describe("placed-order card keeps its status consistent with the backend", () => {
+  const placed = (id: string, status = "PLACED") => ({ order_id: id, status, restaurant: { id: "R001", name: "Chaat Hub 1" }, items: preview().items, total: 686, eta_minutes: 37 });
+  const listed = (id: string, status: string) => ({ id, status }) as unknown as Order;
+  beforeEach(() => { orders.mockReset(); });
+
+  test("shows the status from the orders list when it differs from the one at placement", async () => {
+    orders.mockResolvedValue({ items: [listed("ORD-1", "PREPARING")], total: 1 } as never);
+    renderWithClient(<PlacedOrderCard o={placed("ORD-1")} onOpenOrders={vi.fn()} />);
+    expect(await screen.findByText(/Being prepared/)).toBeInTheDocument();
+    expect(screen.queryByText(/Order placed ·/)).toBeNull();
+  });
+
+  test("two orders are independent and a delivered order drops the delivery estimate", async () => {
+    orders.mockResolvedValue({ items: [listed("ORD-1", "DELIVERED"), listed("ORD-2", "ACCEPTED")], total: 2 } as never);
+    renderWithClient(<><PlacedOrderCard o={placed("ORD-1")} onOpenOrders={vi.fn()} /><PlacedOrderCard o={placed("ORD-2")} onOpenOrders={vi.fn()} /></>);
+    await waitFor(() => expect(screen.getByTestId("card-status-ORD-1")).toHaveTextContent("Delivered"));
+    expect(screen.getByTestId("card-status-ORD-1")).not.toHaveTextContent("about");
+    expect(screen.getByTestId("card-status-ORD-2")).toHaveTextContent("Accepted by the restaurant");
+    expect(screen.getByTestId("card-status-ORD-2")).toHaveTextContent("about 37 min");
+  });
+
+  test("a failed refresh keeps the last known status and says it may be out of date; nothing is invented", async () => {
+    orders.mockRejectedValue(new ApiError(503, "UNAVAILABLE", "down"));
+    renderWithClient(<PlacedOrderCard o={placed("ORD-1")} onOpenOrders={vi.fn()} />);
+    await waitFor(() => expect(screen.getByTestId("card-status-ORD-1")).toHaveTextContent("may be out of date"));
+    expect(screen.getByTestId("card-status-ORD-1")).toHaveTextContent("Order placed");
+  });
+
+  test("an order missing from the list keeps the status it was placed with", async () => {
+    orders.mockResolvedValue({ items: [listed("ORD-9", "DELIVERED")], total: 1 } as never);
+    renderWithClient(<PlacedOrderCard o={placed("ORD-1")} onOpenOrders={vi.fn()} />);
+    await waitFor(() => expect(orders).toHaveBeenCalled());
+    expect(screen.getByTestId("card-status-ORD-1")).toHaveTextContent("Order placed");
   });
 });

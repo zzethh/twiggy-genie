@@ -1,6 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ShieldCheck } from "lucide-react";
+import { listOrders } from "../../api/endpoints";
 import { AllergenInfo, Button, Notice, Rating, Spice, VegMark } from "../common/ui";
-import { TOOL_LABEL, formatPrice, formatRupees, statusLabel } from "../../utils/format";
+import { TOOL_LABEL, formatPrice, formatRupees, isFinalStatus, statusLabel } from "../../utils/format";
 import type { AgentCart, AgentOrder, AgentPreview, AgentResponse, Option, PendingConfirmation } from "../../types";
 
 export function RecommendationCard({ o, enabled, onSend }: { o: Option; enabled: boolean; onSend: (text: string) => void }) {
@@ -83,10 +85,25 @@ function ConfirmButtons({ busy, onSend, yes, no }: { busy: boolean; onSend: (t: 
 }
 
 export function PlacedOrderCard({ o, onOpenOrders }: { o: AgentOrder; onOpenOrders: () => void }) {
+  // The backend's order list is the single source of truth for status. This is read-only: it never places, changes or retries anything.
+  const orders = useQuery({
+    queryKey: ["orders"], queryFn: listOrders, staleTime: 0,
+    refetchInterval: (q) => {
+      if (q.state.status === "error") return false; // stop polling on failure; focus or the Orders page refetches
+      const mine = q.state.data?.items.find((x) => x.id === o.order_id);
+      return mine && isFinalStatus(mine.status) ? false : 5000;
+    },
+  });
+  const live = orders.data?.items.find((x) => x.id === o.order_id);
+  const status = live?.status ?? o.status;
+  const stale = orders.isError;
   return (
     <section aria-label="Order placed" className="rounded-xl border-2 border-green-800 bg-green-50 p-3">
       <h4 className="flex items-center gap-1.5 text-sm font-bold text-green-900"><ShieldCheck className="h-4 w-4" aria-hidden="true" />Order {o.order_id} placed</h4>
-      <p className="text-xs text-stone-700">{o.restaurant.name} · {statusLabel(o.status)} · about {o.eta_minutes} min</p>
+      <p className="text-xs text-stone-700" data-testid={`card-status-${o.order_id}`}>
+        {o.restaurant.name} · {statusLabel(status)}{isFinalStatus(status) ? "" : ` · about ${o.eta_minutes} min`}
+        {stale && <span className="text-stone-600"> (couldn't refresh, may be out of date)</span>}
+      </p>
       <div className="my-2"><Lines items={o.items} /></div>
       <p className="flex justify-between border-t border-green-200 pt-1 text-sm font-bold"><span>Total</span><span>{formatRupees(o.total)}</span></p>
       <Button className="mt-2" variant="secondary" onClick={onOpenOrders}>Track this order</Button>
