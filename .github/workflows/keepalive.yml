@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Health check
-        env: { PUBLIC_URL: "${{ vars.PUBLIC_URL }}" }
+        env: { PUBLIC_URL: "${{ vars.PUBLIC_URL || 'https://twiggy-genie-wdco.onrender.com' }}" }
         run: |
           if [ -z "$PUBLIC_URL" ]; then echo "PUBLIC_URL is not set; nothing to ping"; exit 0; fi
           for i in 1 2 3 4 5 6; do

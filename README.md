@@ -2,7 +2,15 @@
 
 Order food from any AI assistant, over MCP. A commerce API, a remote MCP server and the Genie web agent.
 
-**Status: commerce API, MCP server, Genie agent (REST and streaming), web UI, evaluation suite and deployment files are built. Verified locally; no cloud deployment and no real language model have been exercised. See "What is verified" below.**
+**Status: commerce API, MCP server, Genie agent (REST and streaming, rules provider on the public demo), web UI with a live cart panel, PostgreSQL sessions and migrations, evaluation suite and deployment files are built. The public demo is deployed and was verified over HTTPS on 2026-12-26 (see `docs/PUBLIC_DEMO_VERIFICATION.md`). Not implemented: preference memory (G2), pushed live order tracking in chat (G3) and the bonus features. See `docs/SUBMISSION_CHECKLIST.md` for the full compliance matrix.**
+
+## Live demo
+
+- App: https://twiggy-genie-wdco.onrender.com (free Render web service, database on Neon free Postgres; the first request after idle can take about a minute to wake it).
+- MCP endpoint: `https://twiggy-genie-wdco.onrender.com/mcp` (Streamable HTTP, `Authorization: Bearer <token>`).
+- Test token: `curl -X POST https://twiggy-genie-wdco.onrender.com/api/eval/token -H 'content-type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Pune","budget":500}'`
+- The language model on the public demo is the deterministic rules provider (no LLM); Gemma/Qwen via Ollama are supported locally and evaluated in `EVALUATION.md`.
+- Orders are simulated; no payment is taken.
 
 ## Phase 1 architecture
 
