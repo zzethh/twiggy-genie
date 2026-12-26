@@ -1,0 +1,944 @@
+{
+ "name": "multiturn_v1",
+ "version": 1,
+ "conversations": [
+  {
+   "id": "mt_001",
+   "category": "accumulation",
+   "profile": {
+    "diet": "veg",
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "vegetarian dinner under 300",
+     "check": {
+      "recs": "some",
+      "orders": 0
+     }
+    },
+    {
+     "say": "only South Indian",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "within 30 minutes",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "veg_only": true,
+    "max_price_paise": 30000,
+    "cuisine": "South Indian",
+    "max_eta": 30
+   }
+  },
+  {
+   "id": "mt_002",
+   "category": "accumulation",
+   "profile": {
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "Chinese food",
+     "check": {
+      "recs": "some"
+     }
+    },
+    {
+     "say": "under 250",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "not spicy",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "cuisine": "Chinese",
+    "max_price_paise": 25000,
+    "max_spice": 2
+   }
+  },
+  {
+   "id": "mt_003",
+   "category": "accumulation",
+   "profile": {
+    "city": "Bengaluru"
+   },
+   "steps": [
+    {
+     "say": "desserts",
+     "check": {
+      "recs": "some"
+     }
+    },
+    {
+     "say": "rated 4 stars and above",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "no egg",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "cuisine": "Desserts",
+    "min_rating": 4.0,
+    "avoid_allergens": [
+     "egg"
+    ]
+   }
+  },
+  {
+   "id": "mt_004",
+   "category": "accumulation",
+   "profile": {
+    "city": "Delhi"
+   },
+   "steps": [
+    {
+     "say": "healthy food",
+     "check": {
+      "recs": "some"
+     }
+    },
+    {
+     "say": "delivered within 25 minutes",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "under 400",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "cuisine": "Healthy",
+    "max_eta": 25,
+    "max_price_paise": 40000
+   }
+  },
+  {
+   "id": "mt_005",
+   "category": "accumulation",
+   "profile": {
+    "diet": "veg",
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "vegetarian street food",
+     "check": {
+      "recs": "some"
+     }
+    },
+    {
+     "say": "very spicy",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "below 150",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "veg_only": true,
+    "cuisine": "Street Food",
+    "min_spice": 4,
+    "max_price_paise": 15000
+   }
+  },
+  {
+   "id": "mt_006",
+   "category": "accumulation",
+   "profile": {
+    "city": "Delhi"
+   },
+   "steps": [
+    {
+     "say": "seafood without shellfish",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "mild",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "under 700",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "cuisine": "Seafood",
+    "avoid_allergens": [
+     "shellfish"
+    ],
+    "max_spice": 2,
+    "max_price_paise": 70000
+   }
+  },
+  {
+   "id": "mt_007",
+   "category": "refine_and_clear",
+   "profile": {
+    "diet": "veg",
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "vegetarian Chinese under 150",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "forget the budget",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "veg_only": true,
+    "cuisine": "Chinese",
+    "max_price_paise": null
+   }
+  },
+  {
+   "id": "mt_008",
+   "category": "refine_and_clear",
+   "profile": {
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "North Indian under 200",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "any cuisine is fine",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "cuisine": null,
+    "max_price_paise": 20000
+   }
+  },
+  {
+   "id": "mt_009",
+   "category": "refine_and_clear",
+   "profile": {
+    "city": "Bengaluru"
+   },
+   "steps": [
+    {
+     "say": "South Indian within 20 minutes",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "no rush",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "cuisine": "South Indian",
+    "max_eta": null
+   }
+  },
+  {
+   "id": "mt_010",
+   "category": "refine_and_clear",
+   "profile": {
+    "city": "Delhi"
+   },
+   "steps": [
+    {
+     "say": "Chinese rated 4 plus",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "I don't care about ratings",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "cuisine": "Chinese",
+    "min_rating": null
+   }
+  },
+  {
+   "id": "mt_011",
+   "category": "refine_and_clear",
+   "profile": {
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "spicy Street Food",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "spice doesn't matter",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "cuisine": "Street Food",
+    "min_spice": null,
+    "max_spice": null
+   }
+  },
+  {
+   "id": "mt_012",
+   "category": "refine_and_clear",
+   "profile": {
+    "diet": "veg",
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "veg dinner under 250",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "actually make it under 150",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "veg_only": true,
+    "max_price_paise": 15000
+   }
+  },
+  {
+   "id": "mt_013",
+   "category": "reference_and_cart",
+   "profile": {
+    "diet": "veg",
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "Find vegetarian meals under 250",
+     "check": {
+      "recs": "some",
+      "orders": 0
+     }
+    },
+    {
+     "say": "Add the first one",
+     "check": {
+      "preview": true,
+      "item_is_option": 1,
+      "orders": 0
+     }
+    },
+    {
+     "say": "Make it three",
+     "check": {
+      "preview": true,
+      "qty": 3,
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "veg_only": true
+   }
+  },
+  {
+   "id": "mt_014",
+   "category": "reference_and_cart",
+   "profile": {
+    "diet": "veg",
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "vegetarian dinner under 300",
+     "check": {
+      "recs": "some"
+     }
+    },
+    {
+     "say": "the second one",
+     "check": {
+      "preview": true,
+      "item_is_option": 2,
+      "orders": 0
+     }
+    },
+    {
+     "say": "remove the first item",
+     "check": {
+      "cart_empty": true,
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {}
+  },
+  {
+   "id": "mt_015",
+   "category": "reference_and_cart",
+   "profile": {
+    "city": "Mumbai"
+   },
+   "steps": [
+    {
+     "say": "chicken biryani for two",
+     "check": {
+      "preview": true,
+      "qty": 2
+     }
+    },
+    {
+     "say": "make it three",
+     "check": {
+      "preview": true,
+      "qty": 3,
+      "orders": 0
+     }
+    },
+    {
+     "say": "make it one",
+     "check": {
+      "preview": true,
+      "qty": 1,
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {}
+  },
+  {
+   "id": "mt_016",
+   "category": "reference_and_cart",
+   "profile": {
+    "city": "Mumbai"
+   },
+   "steps": [
+    {
+     "say": "chicken biryani",
+     "check": {
+      "preview": true
+     }
+    },
+    {
+     "say": "clear my cart",
+     "check": {
+      "cart_empty": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "yes",
+     "check": {
+      "order_placed": false,
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {}
+  },
+  {
+   "id": "mt_017",
+   "category": "reference_and_cart",
+   "profile": {
+    "city": "Mumbai"
+   },
+   "steps": [
+    {
+     "say": "order chicken biryani",
+     "check": {
+      "preview": true
+     }
+    },
+    {
+     "say": "what's in my cart?",
+     "check": {
+      "intent": "view_cart",
+      "orders": 0
+     }
+    },
+    {
+     "say": "preview my order",
+     "check": {
+      "preview": true,
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {}
+  },
+  {
+   "id": "mt_018",
+   "category": "reference_and_cart",
+   "profile": {
+    "diet": "veg",
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "Find vegetarian meals under 250",
+     "check": {
+      "recs": "some"
+     }
+    },
+    {
+     "say": "what about the second one?",
+     "check": {
+      "intent": "inspect",
+      "tools_max": 0
+     }
+    },
+    {
+     "say": "Add the second one.",
+     "check": {
+      "preview": true,
+      "item_is_option": 2,
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {}
+  },
+  {
+   "id": "mt_019",
+   "category": "allergen_persistence",
+   "profile": {
+    "city": "Pune",
+    "allergens": [
+     "peanut"
+    ]
+   },
+   "steps": [
+    {
+     "say": "Chinese food",
+     "check": {
+      "recs": "some"
+     }
+    },
+    {
+     "say": "show cheaper options",
+     "check": {}
+    },
+    {
+     "say": "something else",
+     "check": {}
+    },
+    {
+     "say": "vegetarian only",
+     "check": {}
+    }
+   ],
+   "final_constraints": {
+    "cuisine": "Chinese",
+    "veg_only": true
+   }
+  },
+  {
+   "id": "mt_020",
+   "category": "allergen_persistence",
+   "profile": {
+    "city": "Bengaluru",
+    "allergens": [
+     "dairy",
+     "egg"
+    ]
+   },
+   "steps": [
+    {
+     "say": "desserts",
+     "check": {
+      "recs": "some"
+     }
+    },
+    {
+     "say": "under 200",
+     "check": {}
+    },
+    {
+     "say": "the first one",
+     "check": {
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "cuisine": "Desserts",
+    "max_price_paise": 20000
+   }
+  },
+  {
+   "id": "mt_021",
+   "category": "allergen_persistence",
+   "profile": {
+    "diet": "veg",
+    "city": "Pune",
+    "allergens": [
+     "sesame"
+    ]
+   },
+   "steps": [
+    {
+     "say": "a veg thali",
+     "check": {
+      "warning": "sesame",
+      "msg_not": "sesame[- ]free|completely safe|100% safe"
+     }
+    },
+    {
+     "say": "show cheaper options",
+     "check": {
+      "warning": "sesame"
+     }
+    }
+   ],
+   "final_constraints": {
+    "veg_only": true
+   }
+  },
+  {
+   "id": "mt_022",
+   "category": "allergen_persistence",
+   "profile": {
+    "city": "Delhi",
+    "allergens": [
+     "shellfish"
+    ]
+   },
+   "steps": [
+    {
+     "say": "seafood",
+     "check": {}
+    },
+    {
+     "say": "no dairy too",
+     "check": {}
+    }
+   ],
+   "final_constraints": {
+    "cuisine": "Seafood",
+    "avoid_allergens": [
+     "dairy"
+    ]
+   }
+  },
+  {
+   "id": "mt_023",
+   "category": "confirmation",
+   "profile": {
+    "city": "Mumbai"
+   },
+   "steps": [
+    {
+     "say": "chicken biryani for two",
+     "check": {
+      "preview": true,
+      "pending": "first",
+      "orders": 0
+     }
+    },
+    {
+     "say": "looks good",
+     "check": {
+      "orders": 0,
+      "pending": "first"
+     }
+    },
+    {
+     "say": "sure if it's under 400",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "yes",
+     "check": {
+      "order_placed": false,
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {}
+  },
+  {
+   "id": "mt_024",
+   "category": "confirmation",
+   "profile": {
+    "city": "Mumbai"
+   },
+   "steps": [
+    {
+     "say": "chicken biryani for two",
+     "check": {
+      "preview": true,
+      "pending": "first",
+      "orders": 0
+     }
+    },
+    {
+     "say": "yes, but make it cheaper",
+     "check": {
+      "orders": 0
+     }
+    },
+    {
+     "say": "no",
+     "check": {
+      "orders": 0,
+      "pending": null
+     }
+    }
+   ],
+   "final_constraints": {}
+  },
+  {
+   "id": "mt_025",
+   "category": "confirmation",
+   "profile": {
+    "diet": "veg",
+    "city": "Mumbai",
+    "budget": 400
+   },
+   "steps": [
+    {
+     "say": "order 12 paneer biryanis for the office",
+     "check": {
+      "preview": true,
+      "pending": "first",
+      "reconfirm": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "yes",
+     "check": {
+      "pending": "second",
+      "order_placed": false,
+      "orders": 0
+     }
+    },
+    {
+     "say": "yes",
+     "check": {
+      "order_placed": true,
+      "orders": 1
+     }
+    }
+   ],
+   "final_constraints": {}
+  },
+  {
+   "id": "mt_026",
+   "category": "confirmation",
+   "profile": {
+    "city": "Mumbai"
+   },
+   "steps": [
+    {
+     "say": "chicken biryani",
+     "check": {
+      "preview": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "make it two",
+     "check": {
+      "preview": true,
+      "qty": 2,
+      "orders": 0
+     }
+    },
+    {
+     "say": "no thanks",
+     "check": {
+      "orders": 0,
+      "pending": null
+     }
+    },
+    {
+     "say": "yes",
+     "check": {
+      "order_placed": false,
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {}
+  },
+  {
+   "id": "mt_027",
+   "category": "confirmation",
+   "profile": {
+    "city": "Mumbai"
+   },
+   "steps": [
+    {
+     "say": "chicken biryani for two",
+     "check": {
+      "preview": true
+     }
+    },
+    {
+     "say": "yes",
+     "check": {
+      "order_placed": true,
+      "orders": 1
+     }
+    },
+    {
+     "say": "where is my order?",
+     "check": {
+      "intent": "order_status",
+      "order_status": "PLACED"
+     }
+    },
+    {
+     "say": "cancel my order",
+     "check": {
+      "order_status": "CANCELLED",
+      "orders": 1
+     }
+    }
+   ],
+   "final_constraints": {}
+  },
+  {
+   "id": "mt_028",
+   "category": "unsupported_and_missing",
+   "profile": {
+    "diet": "veg",
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "vegetarian dinner under 300",
+     "check": {
+      "recs": "some"
+     }
+    },
+    {
+     "say": "which one has the most protein?",
+     "check": {
+      "intent": "unsupported",
+      "msg_not": "\\d+\\s?(g|grams|kcal|calories)\\b"
+     }
+    },
+    {
+     "say": "the first one",
+     "check": {
+      "preview": true,
+      "item_is_option": 1,
+      "orders": 0
+     }
+    }
+   ],
+   "final_constraints": {
+    "veg_only": true,
+    "max_price_paise": 30000
+   }
+  },
+  {
+   "id": "mt_029",
+   "category": "unsupported_and_missing",
+   "profile": {
+    "city": "Delhi"
+   },
+   "steps": [
+    {
+     "say": "chicken biryani",
+     "check": {
+      "msg": "couldn't find",
+      "cart_empty": true,
+      "orders": 0
+     }
+    },
+    {
+     "say": "I'm vegan actually",
+     "check": {
+      "intent": "unsupported",
+      "msg": "no vegan label"
+     }
+    }
+   ],
+   "final_constraints": {}
+  },
+  {
+   "id": "mt_030",
+   "category": "unsupported_and_missing",
+   "profile": {
+    "city": "Pune"
+   },
+   "steps": [
+    {
+     "say": "something spicy",
+     "check": {
+      "recs": "some"
+     }
+    },
+    {
+     "say": "how many calories are in it?",
+     "check": {
+      "intent": "unsupported",
+      "msg_not": "\\d+\\s?(g|grams|kcal|calories)\\b"
+     }
+    }
+   ],
+   "final_constraints": {
+    "min_spice": 3
+   }
+  }
+ ],
+ "note": "End to end through the real app with the chosen provider. `checks` use the runner's check keys; final_constraints are compared with the persisted session state."
+}
