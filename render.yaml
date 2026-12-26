@@ -1,0 +1,16 @@
+# Render Blueprint: free web service built from the same image as the Hugging Face Space kit, database on Neon.
+# Render dashboard: New > Blueprint > pick this repository. When asked for DATABASE_URL, paste the Neon pooled connection string there.
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/hf/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/ready
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "7860"
+      - key: DATABASE_URL
+        sync: false

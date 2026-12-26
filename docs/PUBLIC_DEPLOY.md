@@ -29,3 +29,12 @@ What I (the assistant) cannot do for you: create the two accounts or log in to t
 
 ## Alternatives if you prefer
 Render free web service + Neon works with the root `Dockerfile` (cold starts after 15 minutes idle; do not use Render's own free Postgres, it expires after 30 days, before 31 January). Oracle Cloud Always Free (a VM running `docker compose --profile https up`) needs a payment card for sign-up and a domain pointing at it.
+
+## Update 2026-12-26: Hugging Face now requires PRO for Docker Spaces
+`deploy/hf/deploy.py` was run with a real account and Hugging Face answered `402 Payment Required` ("hosting Gradio and Docker Spaces on free cpu-basic requires a PRO subscription"). No Space was created and nothing was paid. The Neon database (project `shiny-sound-95129469`, migrations at 0003) was prepared and is unaffected.
+
+### Render path (free web service, same image, same Neon database)
+1. https://render.com: sign up with GitHub (free; no card was needed for free web services at the time of writing, confirm on the sign-up page).
+2. New > Blueprint > select `zzethh/twiggy-genie`. `render.yaml` defines the service. When prompted for `DATABASE_URL`, paste the Neon pooled connection string into Render's form (never into chat or Git).
+3. After the build, the URL is `https://twiggy-genie-<suffix>.onrender.com`. Send it to the assistant.
+4. In the GitHub repo set Actions variable `PUBLIC_URL` to that URL. `keepalive.yml` now pings every 10 minutes, which keeps a free Render service from idling out (it sleeps after 15 minutes without traffic); the monthly free instance hours (750) cover one always-on service.
