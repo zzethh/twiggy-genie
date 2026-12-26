@@ -48,3 +48,11 @@ This is not a manual browser verification of the allergen flow.
 
 ## Keepalive workflow
 Configured: cron every 10 minutes plus `workflow_dispatch`, pings `/health/ready` of the public URL, up to 6 tries 20 s apart, fails with an error annotation if unhealthy, no secrets. Manually executed once (run 51967131229, 2026-12-26 15:19 UTC): success. Scheduled executions: none observed yet at the time of writing (GitHub may delay or skip scheduled runs on new workflows). Free-tier behaviour after idle is not guaranteed by the workflow; a cold start of about a minute can still occur.
+
+## Incident: failed deploy of `548b086` (2026-12-26, evening IST)
+The owner's manual Render deploy of `548b086` failed: migrations completed ("schema at 0003"), then no port opened and Render timed out after about 18 minutes ("Timed out after waiting for internal health check ... :7860/health/ready").
+Diagnosis (from the Render logs the owner screenshotted and from probing Neon):
+- The start command ran the full idempotent seed before starting the server. That is about 3,100 `merge` round trips (one SELECT each) from Render to Neon over the internet, which can take minutes and had not finished when Render stopped waiting.
+- Independently, the already-running instance (`f1626ab`) later answered `/health/live` but hung on `/health/ready`: Neon's free compute had suspended when idle, and pooled connections went stale with no timeout. Waking Neon from another client made it answer in about 1 s again. The 10-minute keepalive would have prevented the suspend, but no scheduled run had fired yet.
+Fix (commit on `main`, not yet deployed or publicly verified when this was written): `python -m app.seed --if-missing` (two COUNT queries instead of the merges; 5.5 s against Neon, measured) in both Dockerfiles; and for `DATABASE_URL` engines a 15 s connect timeout, TCP keepalives, and pool recycling after 240 s. Tests: `tests/test_seed.py` (2 new), full backend suite 509 passed.
+Rollback target remains `f1626ab` (the live deploy before the failed attempt) / tag `v1.0.0-rc2`.

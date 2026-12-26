@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -125,14 +126,28 @@ def seed(session: Session, data_dir: Path = DEFAULT_DATA_DIR) -> SeedReport:
     return report
 
 
+def already_seeded(session: Session, data_dir: Path = DEFAULT_DATA_DIR) -> bool:
+    """True when the database holds at least as many restaurants and dishes as the dataset: two COUNT queries instead of ~3,100
+    merge round trips, which over the internet to a hosted Postgres can take longer than a platform's start-up deadline."""
+    want_r = len(json.loads((data_dir / "restaurants.json").read_text()))
+    want_d = len(json.loads((data_dir / "dishes.json").read_text()))
+    have_r = session.scalar(select(func.count()).select_from(Restaurant))
+    have_d = session.scalar(select(func.count()).select_from(Dish))
+    return have_r >= want_r and have_d >= want_d
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
+    parser.add_argument("--if-missing", action="store_true", help="skip when the database already holds the whole dataset")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     if settings.app_env != "production":
         init_db()  # production schemas come from `python -m app.migrate upgrade`
     with SessionLocal() as session:
+        if args.if_missing and already_seeded(session, args.data_dir):
+            print("dataset already present; seed skipped")
+            return
         print(seed(session, args.data_dir).summary())
 
 

@@ -24,4 +24,4 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=5 \
 # Migrations first (a Phase 5 database without alembic_version is stamped and upgraded), then the idempotent seed.
 # --no-proxy-headers: the app decides itself which forwarded headers to believe (TRUSTED_PROXIES). --no-access-log: the app logs
 # requests in its own redacted format. Rate limits are process-local, so one worker; conversations live in PostgreSQL.
-CMD ["sh", "-c", "python -m app.migrate upgrade && python -m app.seed >/dev/null && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --no-proxy-headers --no-access-log"]
+CMD ["sh", "-c", "python -m app.migrate upgrade && python -m app.seed --if-missing >/dev/null && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --no-proxy-headers --no-access-log"]

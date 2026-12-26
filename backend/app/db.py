@@ -35,7 +35,15 @@ def _resolve_url() -> str:
 
 
 def make_engine(url: str | None = None):
-    return create_engine(url or _resolve_url(), pool_size=10, max_overflow=20, pool_pre_ping=True)
+    resolved = url or _resolve_url()
+    kwargs: dict = dict(pool_size=10, max_overflow=20, pool_pre_ping=True)
+    if settings.database_url and not url:
+        # A hosted Postgres (for example Neon's free tier) suspends its compute when idle and drops connections silently. Without
+        # these, a pooled connection can hang until the OS gives up, and so can /health/ready. Bound how long we wait, notice dead
+        # peers within about a minute, and retire pooled connections before the usual 5-minute idle suspend.
+        kwargs["pool_recycle"] = 240
+        kwargs["connect_args"] = {"connect_timeout": 15, "keepalives": 1, "keepalives_idle": 30, "keepalives_interval": 10, "keepalives_count": 3}
+    return create_engine(resolved, **kwargs)
 
 
 engine = make_engine()

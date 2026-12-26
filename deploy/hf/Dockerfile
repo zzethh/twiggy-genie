@@ -27,4 +27,4 @@ EXPOSE 7860
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=5 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:7860/health/ready', timeout=4).status == 200 else 1)"
 # One worker (rate limits are process-local). Migrations and the idempotent seed run against Neon before the server starts.
-CMD ["sh", "-c", "python -m app.migrate upgrade && python -m app.seed >/dev/null && exec uvicorn app.main:app --host 0.0.0.0 --port 7860 --workers 1 --no-proxy-headers --no-access-log"]
+CMD ["sh", "-c", "python -m app.migrate upgrade && python -m app.seed --if-missing >/dev/null && exec uvicorn app.main:app --host 0.0.0.0 --port 7860 --workers 1 --no-proxy-headers --no-access-log"]

@@ -80,3 +80,26 @@ def test_rupees_to_paise_is_exact():
     assert rupees_to_paise(343) == 34300
     assert rupees_to_paise("249.50") == 24950
     assert rupees_to_paise(19.99) == 1999
+
+
+def test_already_seeded_is_cheap_and_correct(scratch_engine):
+    from app.seed import already_seeded
+
+    with Session(scratch_engine) as s:
+        assert already_seeded(s) is False  # empty database
+        seed(s)
+        assert already_seeded(s) is True  # whole dataset present: a start-up can skip ~3,100 merges
+        s.delete(s.get(Dish, "D0001"))
+        s.commit()
+        assert already_seeded(s) is False  # anything missing re-runs the full idempotent seed
+
+
+def test_hosted_postgres_engine_has_timeouts_keepalives_and_recycling(monkeypatch):
+    from app import db
+
+    monkeypatch.setattr(db.settings, "database_url", "postgresql://u:p@127.0.0.1:1/x")
+    e = db.make_engine()  # lazy: nothing connects
+    assert e.pool._recycle == 240 and e.pool._pre_ping is True
+    e.dispose()
+    # an explicitly passed URL (tests, scratch databases) keeps the plain settings
+    assert db.make_engine("postgresql://u:p@127.0.0.1:1/x").pool._recycle == -1
