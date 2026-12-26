@@ -55,11 +55,11 @@ jobs:
           echo $! > ../app.pid
           . ../deploy/annotate.sh
           for i in $(seq 1 40); do curl -fs localhost:8000/health/ready && break; sleep 1; done
-          python3 ../deploy/smoke.py http://localhost:8000 > ../smoke1.out 2>&1 || { annotate "smoke (first run) failed" ../smoke1.out; annotate "app log" ../app.log 15; exit 1; }
+          python3 ../deploy/smoke.py http://localhost:8000 --no-ui > ../smoke1.out 2>&1 || { annotate "smoke (first run) failed" ../smoke1.out; annotate "app log" ../app.log 15; exit 1; }
           kill $(cat ../app.pid); sleep 2
           ../.venv/bin/python -m uvicorn app.main:app --port 8000 --workers 1 --no-proxy-headers --no-access-log >> ../app.log 2>&1 &
           for i in $(seq 1 40); do curl -fs localhost:8000/health/ready && break; sleep 1; done
-          python3 ../deploy/smoke.py http://localhost:8000 --after-restart > ../smoke2.out 2>&1 || { annotate "smoke (after restart) failed" ../smoke2.out; annotate "app log" ../app.log 15; exit 1; }
+          python3 ../deploy/smoke.py http://localhost:8000 --no-ui --after-restart > ../smoke2.out 2>&1 || { annotate "smoke (after restart) failed" ../smoke2.out; annotate "app log" ../app.log 15; exit 1; }
           cat ../smoke1.out ../smoke2.out | tail -n 12
       - name: App log must not contain tokens or the smoke test's messages
         run: |
@@ -171,7 +171,8 @@ jobs:
         run: |
           . deploy/annotate.sh
           fail=0
-          if docker compose port db 5432 2>/dev/null | grep -q .; then echo "db port is published" > why.out; fail=1; fi
+          # `docker compose port` prints ":0" for an unpublished port, so look for a real host port in the container's port table
+          if docker inspect "$(docker compose ps -q db)" --format '{{json .NetworkSettings.Ports}}' | tee ports.out | grep -q HostPort; then echo "db port is published: $(cat ports.out)" > why.out; fail=1; fi
           docker compose logs app > app.log
           grep -E 'tg_[A-Za-z0-9_-]{20,}|Bearer |ci0pass0only' app.log | head -3 > leak.out || true
           grep -F 'chicken biryani for two' app.log | head -3 >> leak.out || true

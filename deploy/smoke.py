@@ -61,14 +61,17 @@ def main() -> int:
     check("health/ready", s == 200 and (body.get("status") == "ready" if isinstance(body, dict) else False), str(body)[:120])
     s, _, body = call("GET", "/health/live")
     check("health/live", s == 200 and isinstance(body, dict) and body.get("status") == "ok")
-    s, h, html = call("GET", "/")
-    check("frontend HTML", s == 200 and "text/html" in h.get("Content-Type", "") and 'id="root"' in html)
+    if "--no-ui" in sys.argv:  # API-only server (no built frontend): check the headers on an API response instead
+        s, h, _ = call("GET", "/api/cities")
+    else:
+        s, h, html = call("GET", "/")
+        check("frontend HTML", s == 200 and "text/html" in h.get("Content-Type", "") and 'id="root"' in html)
+        asset = re.search(r'src="(/assets/[^"]+\.js)"', html or "")
+        check("static asset", bool(asset) and call("GET", asset.group(1), raw=True)[0] == 200)
     check("security headers", h.get("X-Content-Type-Options") == "nosniff" and h.get("X-Frame-Options") == "DENY"
           and "frame-ancestors 'none'" in (h.get("Content-Security-Policy") or "") and bool(h.get("X-Request-ID")))
     if BASE.startswith("https://"):
         check("HSTS over HTTPS", "max-age" in (h.get("Strict-Transport-Security") or ""))
-    asset = re.search(r'src="(/assets/[^"]+\.js)"', html or "")
-    check("static asset", bool(asset) and call("GET", asset.group(1), raw=True)[0] == 200)
     s, _, body = call("POST", "/api/nothing-here", {})
     check("unknown API path is a JSON 404", s == 404 and isinstance(body, dict))
 
