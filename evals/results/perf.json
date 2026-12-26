@@ -1,0 +1,140 @@
+{
+ "env": {
+  "cpu": "AMD Ryzen Threadripper PRO 3975WX 32-Cores",
+  "cores": 64,
+  "python": "3.10.12",
+  "provider": "rules (no model calls in these timings)",
+  "database": "embedded PostgreSQL on the same machine",
+  "network": "loopback only",
+  "method": "20 warm-up requests discarded per measurement; sequential unless a concurrency is shown; one HTTP client per thread"
+ },
+ "latency": [
+  {
+   "name": "GET /api/restaurants (search)",
+   "requests": 200,
+   "concurrency": 1,
+   "errors": 0,
+   "error_rate": 0.0,
+   "p50_ms": 10.5,
+   "p95_ms": 48.8,
+   "p99_ms": 49.5
+  },
+  {
+   "name": "GET /api/restaurants/{id}/menu",
+   "requests": 200,
+   "concurrency": 1,
+   "errors": 0,
+   "error_rate": 0.0,
+   "p50_ms": 5.7,
+   "p95_ms": 6.1,
+   "p99_ms": 6.3
+  },
+  {
+   "name": "GET /api/cart",
+   "requests": 200,
+   "concurrency": 1,
+   "errors": 0,
+   "error_rate": 0.0,
+   "p50_ms": 4.1,
+   "p95_ms": 4.4,
+   "p99_ms": 4.7
+  },
+  {
+   "name": "GET /api/restaurants, 16 concurrent clients",
+   "requests": 400,
+   "concurrency": 16,
+   "errors": 0,
+   "error_rate": 0.0,
+   "p50_ms": 352.1,
+   "p95_ms": 536.1,
+   "p99_ms": 722.6
+  },
+  {
+   "name": "MCP tools/call search_restaurants",
+   "requests": 100,
+   "concurrency": 1,
+   "errors": 0,
+   "error_rate": 0.0,
+   "p50_ms": 49.3,
+   "p95_ms": 99.5,
+   "p99_ms": 100.5
+  },
+  {
+   "name": "MCP tools/call get_menu",
+   "requests": 100,
+   "concurrency": 1,
+   "errors": 0,
+   "error_rate": 0.0,
+   "p50_ms": 34.5,
+   "p95_ms": 35.1,
+   "p99_ms": 35.7
+  },
+  {
+   "name": "agent: session creation (help)",
+   "requests": 100,
+   "concurrency": 1,
+   "errors": 0,
+   "error_rate": 0.0,
+   "p50_ms": 12.4,
+   "p95_ms": 13.8,
+   "p99_ms": 14.2
+  },
+  {
+   "name": "agent: full discovery reply (rules)",
+   "requests": 60,
+   "concurrency": 1,
+   "errors": 0,
+   "error_rate": 0.0,
+   "p50_ms": 300.6,
+   "p95_ms": 368.8,
+   "p99_ms": null
+  },
+  {
+   "name": "GET session latest (recovery)",
+   "requests": 100,
+   "concurrency": 1,
+   "errors": 0,
+   "error_rate": 0.0,
+   "p50_ms": 4.6,
+   "p95_ms": 4.9,
+   "p99_ms": 5.1
+  },
+  {
+   "name": "SSE: time to first event",
+   "requests": 40,
+   "concurrency": 1,
+   "errors": 0,
+   "error_rate": 0.0,
+   "p50_ms": 6.0,
+   "p95_ms": 6.7,
+   "p99_ms": null
+  },
+  {
+   "name": "SSE: complete discovery response",
+   "requests": 40,
+   "concurrency": 1,
+   "errors": 0,
+   "error_rate": 0.0,
+   "p50_ms": 291.0,
+   "p95_ms": 368.8,
+   "p99_ms": null
+  }
+ ],
+ "concurrent_confirmations": [
+  {
+   "scenario": "12 simultaneous 'yes' on one preview",
+   "orders_in_backend": 1,
+   "replies_with_an_order": 1,
+   "http_errors_or_busy": 0,
+   "duplicates": 0
+  },
+  {
+   "scenario": "20 users confirming at the same time",
+   "orders_expected": 20,
+   "orders_total": 20,
+   "users_with_more_than_one": 0,
+   "users_with_none": 0,
+   "http_errors": 0
+  }
+ ]
+}

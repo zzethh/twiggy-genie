@@ -1,3 +1,4 @@
+import { LiveCart } from "../cart/LiveCart";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Send, Sparkles } from "lucide-react";
@@ -109,6 +110,7 @@ export function GenieChat({ onOpenOrders, injected }: { onOpenOrders: () => void
         <h2 className="font-semibold">Genie</h2>
         <span className="text-xs text-stone-600">checks your diet and allergies every time</span>
       </header>
+      <LiveCart />
       <div ref={listRef} onScroll={() => { const el = listRef.current!; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}
         className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3" role="log" aria-live="polite" aria-label="Conversation">
         {messages.length === 0 && (

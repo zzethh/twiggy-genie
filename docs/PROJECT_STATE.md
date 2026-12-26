@@ -1,6 +1,8 @@
 # Project State
 
 ## Current milestone
+Phase 6 (hardening) done at the local + CI level; submission-critical work in progress. Public deployment is BLOCKED on the owner's Neon and Hugging Face accounts (docs/PUBLIC_DEPLOY.md). Phase 6 summary: persistent PostgreSQL sessions with per-turn leases, Alembic migrations (0001-0003), token expiry, demo endpoint off by default, trusted-proxy model, security headers/CSP, structured redacted logging, evidence validation of model output, frozen benchmarks heldout_v3/constraints_v1/multiturn_v1/adversarial_v2, a CI job that runs the real compose stack, live cart panel. Earlier milestone text follows.
+
 Phase 5 (validation and release preparation) complete at the local level: release candidate `v1.0.0-rc1`. Phase 4 results are preserved below and in `docs/PHASE4_BASELINE.md` (tag `v0.4.0`). Remaining: container build/run verification, cloud deployment and HTTPS, an OpenAI-compatible provider run.
 
 ## Completed work

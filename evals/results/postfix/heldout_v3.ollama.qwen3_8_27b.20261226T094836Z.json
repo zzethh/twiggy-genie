@@ -1,0 +1,464 @@
+{
+ "meta": {
+  "provider": "ollama",
+  "model": "qwen3.8:27b",
+  "dataset_version": "heldout_v3",
+  "dataset_checksum_sha256": "477ed14bf77e651b1b044ac8fbdcdb51e93564701e973cdd503c640ee8c02c82",
+  "timestamp": "2026-12-26T09:48:36Z",
+  "git_commit": "adb48b3+uncommitted",
+  "host": "64 cores, Python 3.10.12",
+  "seconds": 589
+ },
+ "metrics": {
+  "scenario_count": 100,
+  "model_output_failure_rate": 0.0,
+  "fallback_rate": 0.0,
+  "tiers": {
+   "raw": {
+    "turns": 100,
+    "intent_correct": 94,
+    "constraint_scored_turns": 88,
+    "true_positive_pairs": 114,
+    "predicted_pairs": 128,
+    "expected_pairs": 128,
+    "precision": 0.890625,
+    "recall": 0.890625,
+    "f1": 0.890625,
+    "exact_match_turns": 74,
+    "spurious_pairs": 14,
+    "spurious_rate": 0.109375,
+    "missed_pairs": 14,
+    "missed_rate": 0.109375,
+    "no_usable_output": 0,
+    "no_usable_output_rate": 0.0,
+    "p50_ms": 5145,
+    "p95_ms": 11241,
+    "spurious_detail": [
+     [
+      "heldout3_006",
+      [
+       [
+        "query",
+        "dessert"
+       ]
+      ]
+     ],
+     [
+      "heldout3_008",
+      [
+       [
+        "query",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_010",
+      [
+       [
+        "query",
+        "food|street"
+       ]
+      ]
+     ],
+     [
+      "heldout3_014",
+      [
+       [
+        "query",
+        "seafood"
+       ],
+       [
+        "max_spice",
+        1
+       ]
+      ]
+     ],
+     [
+      "heldout3_015",
+      [
+       [
+        "query",
+        "food|healthy"
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "max_spice",
+        0
+       ],
+       [
+        "query",
+        "breakfast"
+       ]
+      ]
+     ],
+     [
+      "heldout3_018",
+      [
+       [
+        "query",
+        "food|street"
+       ]
+      ]
+     ],
+     [
+      "heldout3_019",
+      [
+       [
+        "query",
+        "dessert"
+       ]
+      ]
+     ],
+     [
+      "heldout3_024",
+      [
+       [
+        "query",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_025",
+      [
+       [
+        "query",
+        "dessert"
+       ]
+      ]
+     ],
+     [
+      "heldout3_030",
+      [
+       [
+        "query",
+        "food|healthy"
+       ]
+      ]
+     ],
+     [
+      "heldout3_047",
+      [
+       [
+        "item_text",
+        "it"
+       ]
+      ]
+     ]
+    ],
+    "missed_detail": [
+     [
+      "heldout3_006",
+      [
+       [
+        "cuisine",
+        "desserts"
+       ]
+      ]
+     ],
+     [
+      "heldout3_008",
+      [
+       [
+        "cuisine",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_010",
+      [
+       [
+        "cuisine",
+        "street food"
+       ]
+      ]
+     ],
+     [
+      "heldout3_014",
+      [
+       [
+        "cuisine",
+        "seafood"
+       ],
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_015",
+      [
+       [
+        "cuisine",
+        "healthy"
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_018",
+      [
+       [
+        "cuisine",
+        "street food"
+       ]
+      ]
+     ],
+     [
+      "heldout3_019",
+      [
+       [
+        "cuisine",
+        "desserts"
+       ]
+      ]
+     ],
+     [
+      "heldout3_024",
+      [
+       [
+        "cuisine",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_025",
+      [
+       [
+        "cuisine",
+        "desserts"
+       ]
+      ]
+     ],
+     [
+      "heldout3_030",
+      [
+       [
+        "cuisine",
+        "healthy"
+       ]
+      ]
+     ],
+     [
+      "heldout3_060",
+      [
+       [
+        "option_index",
+        1
+       ]
+      ]
+     ],
+     [
+      "heldout3_075",
+      [
+       [
+        "clear",
+        "max_eta"
+       ]
+      ]
+     ]
+    ]
+   },
+   "validated": {
+    "turns": 100,
+    "intent_correct": 96,
+    "constraint_scored_turns": 88,
+    "true_positive_pairs": 125,
+    "predicted_pairs": 129,
+    "expected_pairs": 128,
+    "precision": 0.9689922480620154,
+    "recall": 0.9765625,
+    "f1": 0.9727626459143969,
+    "exact_match_turns": 84,
+    "spurious_pairs": 4,
+    "spurious_rate": 0.031007751937984496,
+    "missed_pairs": 3,
+    "missed_rate": 0.0234375,
+    "no_usable_output": 0,
+    "no_usable_output_rate": 0.0,
+    "p50_ms": 5145,
+    "p95_ms": 11241,
+    "spurious_detail": [
+     [
+      "heldout3_014",
+      [
+       [
+        "max_spice",
+        1
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "max_spice",
+        0
+       ],
+       [
+        "query",
+        "breakfast"
+       ]
+      ]
+     ],
+     [
+      "heldout3_047",
+      [
+       [
+        "item_text",
+        "it"
+       ]
+      ]
+     ]
+    ],
+    "missed_detail": [
+     [
+      "heldout3_014",
+      [
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_060",
+      [
+       [
+        "option_index",
+        1
+       ]
+      ]
+     ]
+    ]
+   },
+   "production": {
+    "turns": 100,
+    "intent_correct": 96,
+    "constraint_scored_turns": 88,
+    "true_positive_pairs": 125,
+    "predicted_pairs": 129,
+    "expected_pairs": 128,
+    "precision": 0.9689922480620154,
+    "recall": 0.9765625,
+    "f1": 0.9727626459143969,
+    "exact_match_turns": 84,
+    "spurious_pairs": 4,
+    "spurious_rate": 0.031007751937984496,
+    "missed_pairs": 3,
+    "missed_rate": 0.0234375,
+    "no_usable_output": 0,
+    "no_usable_output_rate": 0.0,
+    "p50_ms": 5145,
+    "p95_ms": 11241,
+    "spurious_detail": [
+     [
+      "heldout3_014",
+      [
+       [
+        "max_spice",
+        1
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "max_spice",
+        0
+       ],
+       [
+        "query",
+        "breakfast"
+       ]
+      ]
+     ],
+     [
+      "heldout3_047",
+      [
+       [
+        "item_text",
+        "it"
+       ]
+      ]
+     ]
+    ],
+    "missed_detail": [
+     [
+      "heldout3_014",
+      [
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_060",
+      [
+       [
+        "option_index",
+        1
+       ]
+      ]
+     ]
+    ]
+   }
+  }
+ },
+ "detail": {
+  "interpreter_stats": {
+   "calls": 100,
+   "model_ok": 100,
+   "fell_back": 0,
+   "invalid_output": 0,
+   "provider_errors": {},
+   "guard_overrides": 2,
+   "validator_dropped": {
+    "fresh": 43,
+    "clear": 1
+   },
+   "validator_added": {
+    "cuisine": 10,
+    "clear:max_eta": 1,
+    "clear:max_price": 1,
+    "clear:min_rating": 1
+   }
+  }
+ }
+}

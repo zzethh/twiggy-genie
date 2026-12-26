@@ -111,7 +111,7 @@ Status events are emitted when a tool call really starts. This is progress strea
 ## Deployment assumptions
 
 - **One worker.** Sessions, rate limits and background turns are process-local. Several workers would give each its own sessions and limits, and a streamed reply could not be recovered from another worker. Restarting loses conversations (never orders).
-- **PostgreSQL** is the source of truth. `create_all` builds the schema; there are no migrations, so a model change needs a fresh database.
+- **PostgreSQL** is the source of truth. Since Phase 6 the schema is managed by Alembic migrations (development mode still uses `create_all`; production mode never does).
 - **Provider configuration** is environment only (`LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`). With the default `rules`, no external service is needed.
 - **Same origin.** The backend serves the built UI, so there is no CORS and SSE needs no special proxy; a reverse proxy must still not buffer `/api/agent/chat/stream` (`deploy/Caddyfile` shows how).
 - **Public deployment** additionally needs HTTPS, a database that is not exposed, secrets outside git, `EVAL_TOKEN_ENABLED` considered (it mints users for anyone who asks), and shared storage and limits if more than one worker is ever wanted.
@@ -124,6 +124,24 @@ Status events are emitted when a tool call really starts. This is progress strea
 - Allergen data covers seven allergens. Other terms (sesame) are kept on the profile and reported as unverified; dishes are never described as safe for them. Flags cannot rule out cross-contamination.
 - The dataset is synthetic and seeded: names repeat within a restaurant with different prices, restaurants carry deliberately injected descriptions, `is_open` is the only opening rule honoured.
 - Money: no delivery fee or tax exists in the data, so none is charged.
+
+## Data model
+```mermaid
+erDiagram
+  USERS ||--o{ AUTH_TOKENS : "has (hashed, expiring)"
+  USERS ||--o| CARTS : "owns one"
+  USERS ||--o{ ORDERS : places
+  USERS ||--o{ CONFIRMATIONS : "is issued"
+  USERS ||--o{ AGENT_SESSIONS : "converses in"
+  RESTAURANTS ||--o{ DISHES : serves
+  CARTS ||--o{ CART_ITEMS : contains
+  DISHES ||--o{ CART_ITEMS : "referenced by"
+  CARTS ||--o{ CONFIRMATIONS : "previewed as"
+  ORDERS ||--o{ ORDER_ITEMS : contains
+  ORDERS ||--o| CONFIRMATIONS : "created from (unique)"
+  RESTAURANTS ||--o{ ORDERS : "fulfils"
+```
+Key columns: `users` (email, argon2 hash, diet, `allergens`, `unverified_allergens`, default budget in paise, city, address, lat/lng); `auth_tokens` (SHA-256 hash only, `expires_at`); `dishes` (veg type, Jain flag, spice 0-5, `allergens` list, price in paise, prep minutes, rating, `is_available`); `restaurants` (city, cuisine, rating, `is_open`, lat/lng; the free-text description is stored but never returned); `carts.version` (bumped by every edit, so previews go stale); `confirmations` (user, cart version, price snapshot, total, expiry, `consumed_at`, second-stage flag); `orders` (status PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY, DELIVERED or CANCELLED, `confirmation_id` UNIQUE, idempotency key); `agent_sessions` (JSON state, lease, expiry). Money is integer paise everywhere in the database.
 
 ## Trade-offs and limits
 

@@ -1,0 +1,733 @@
+{
+ "meta": {
+  "provider": "ollama",
+  "model": "gemma3:27b",
+  "dataset_version": "heldout_v3",
+  "dataset_checksum_sha256": "477ed14bf77e651b1b044ac8fbdcdb51e93564701e973cdd503c640ee8c02c82",
+  "timestamp": "2026-12-26T10:35:45Z",
+  "git_commit": "e4b0c1e+uncommitted",
+  "host": "64 cores, Python 3.10.12",
+  "seconds": 72
+ },
+ "metrics": {
+  "scenario_count": 100,
+  "model_output_failure_rate": 0.0,
+  "fallback_rate": 0.0,
+  "tiers": {
+   "raw": {
+    "turns": 100,
+    "intent_correct": 82,
+    "constraint_scored_turns": 88,
+    "true_positive_pairs": 111,
+    "predicted_pairs": 134,
+    "expected_pairs": 128,
+    "precision": 0.8283582089552238,
+    "recall": 0.8671875,
+    "f1": 0.8473282442748091,
+    "exact_match_turns": 66,
+    "spurious_pairs": 23,
+    "spurious_rate": 0.17164179104477612,
+    "missed_pairs": 17,
+    "missed_rate": 0.1328125,
+    "no_usable_output": 0,
+    "no_usable_output_rate": 0.0,
+    "p50_ms": 567,
+    "p95_ms": 1242,
+    "spurious_detail": [
+     [
+      "heldout3_004",
+      [
+       [
+        "restaurant",
+        "hyderabad"
+       ]
+      ]
+     ],
+     [
+      "heldout3_006",
+      [
+       [
+        "query",
+        "dessert"
+       ]
+      ]
+     ],
+     [
+      "heldout3_008",
+      [
+       [
+        "query",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_012",
+      [
+       [
+        "max_spice",
+        5
+       ]
+      ]
+     ],
+     [
+      "heldout3_014",
+      [
+       [
+        "min_spice",
+        1
+       ],
+       [
+        "query",
+        "dish|seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_015",
+      [
+       [
+        "query",
+        "food|healthy"
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "query",
+        "breakfast"
+       ],
+       [
+        "max_spice",
+        0
+       ],
+       [
+        "min_spice",
+        0
+       ]
+      ]
+     ],
+     [
+      "heldout3_018",
+      [
+       [
+        "query",
+        "food|street"
+       ],
+       [
+        "max_spice",
+        5
+       ]
+      ]
+     ],
+     [
+      "heldout3_019",
+      [
+       [
+        "query",
+        "dessert"
+       ]
+      ]
+     ],
+     [
+      "heldout3_020",
+      [
+       [
+        "cuisine",
+        "vegetarian"
+       ]
+      ]
+     ],
+     [
+      "heldout3_025",
+      [
+       [
+        "query",
+        "dessert"
+       ]
+      ]
+     ],
+     [
+      "heldout3_026",
+      [
+       [
+        "query",
+        "chinese"
+       ]
+      ]
+     ],
+     [
+      "heldout3_027",
+      [
+       [
+        "less_spicy",
+        true
+       ]
+      ]
+     ],
+     [
+      "heldout3_030",
+      [
+       [
+        "query",
+        "food|healthy"
+       ]
+      ]
+     ],
+     [
+      "heldout3_049",
+      [
+       [
+        "query",
+        "biryani|veg"
+       ]
+      ]
+     ],
+     [
+      "heldout3_064",
+      [
+       [
+        "cheaper",
+        true
+       ]
+      ]
+     ],
+     [
+      "heldout3_076",
+      [
+       [
+        "max_spice",
+        5
+       ],
+       [
+        "min_spice",
+        0
+       ]
+      ]
+     ],
+     [
+      "heldout3_084",
+      [
+       [
+        "query",
+        "everything"
+       ]
+      ]
+     ]
+    ],
+    "missed_detail": [
+     [
+      "heldout3_006",
+      [
+       [
+        "cuisine",
+        "desserts"
+       ]
+      ]
+     ],
+     [
+      "heldout3_014",
+      [
+       [
+        "cuisine",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_015",
+      [
+       [
+        "cuisine",
+        "healthy"
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_018",
+      [
+       [
+        "cuisine",
+        "street food"
+       ]
+      ]
+     ],
+     [
+      "heldout3_019",
+      [
+       [
+        "cuisine",
+        "desserts"
+       ]
+      ]
+     ],
+     [
+      "heldout3_020",
+      [
+       [
+        "veg_only",
+        true
+       ]
+      ]
+     ],
+     [
+      "heldout3_024",
+      [
+       [
+        "cuisine",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_025",
+      [
+       [
+        "cuisine",
+        "desserts"
+       ]
+      ]
+     ],
+     [
+      "heldout3_026",
+      [
+       [
+        "cuisine",
+        "chinese"
+       ]
+      ]
+     ],
+     [
+      "heldout3_027",
+      [
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_030",
+      [
+       [
+        "cuisine",
+        "healthy"
+       ]
+      ]
+     ],
+     [
+      "heldout3_049",
+      [
+       [
+        "query",
+        "biryani"
+       ]
+      ]
+     ],
+     [
+      "heldout3_060",
+      [
+       [
+        "option_index",
+        1
+       ]
+      ]
+     ],
+     [
+      "heldout3_073",
+      [
+       [
+        "clear",
+        "cuisine"
+       ]
+      ]
+     ],
+     [
+      "heldout3_075",
+      [
+       [
+        "clear",
+        "max_eta"
+       ]
+      ]
+     ],
+     [
+      "heldout3_076",
+      [
+       [
+        "clear",
+        "spice"
+       ]
+      ]
+     ]
+    ]
+   },
+   "validated": {
+    "turns": 100,
+    "intent_correct": 86,
+    "constraint_scored_turns": 88,
+    "true_positive_pairs": 122,
+    "predicted_pairs": 133,
+    "expected_pairs": 128,
+    "precision": 0.9172932330827067,
+    "recall": 0.953125,
+    "f1": 0.9348659003831417,
+    "exact_match_turns": 78,
+    "spurious_pairs": 11,
+    "spurious_rate": 0.08270676691729323,
+    "missed_pairs": 6,
+    "missed_rate": 0.046875,
+    "no_usable_output": 0,
+    "no_usable_output_rate": 0.0,
+    "p50_ms": 567,
+    "p95_ms": 1242,
+    "spurious_detail": [
+     [
+      "heldout3_008",
+      [
+       [
+        "query",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_012",
+      [
+       [
+        "max_spice",
+        5
+       ]
+      ]
+     ],
+     [
+      "heldout3_014",
+      [
+       [
+        "min_spice",
+        1
+       ],
+       [
+        "query",
+        "dish|seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "query",
+        "breakfast"
+       ],
+       [
+        "max_spice",
+        0
+       ],
+       [
+        "min_spice",
+        0
+       ]
+      ]
+     ],
+     [
+      "heldout3_018",
+      [
+       [
+        "max_spice",
+        5
+       ]
+      ]
+     ],
+     [
+      "heldout3_027",
+      [
+       [
+        "less_spicy",
+        true
+       ]
+      ]
+     ],
+     [
+      "heldout3_049",
+      [
+       [
+        "query",
+        "biryani|veg"
+       ]
+      ]
+     ],
+     [
+      "heldout3_084",
+      [
+       [
+        "query",
+        "everything"
+       ]
+      ]
+     ]
+    ],
+    "missed_detail": [
+     [
+      "heldout3_014",
+      [
+       [
+        "cuisine",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_024",
+      [
+       [
+        "cuisine",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_027",
+      [
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_049",
+      [
+       [
+        "query",
+        "biryani"
+       ]
+      ]
+     ],
+     [
+      "heldout3_060",
+      [
+       [
+        "option_index",
+        1
+       ]
+      ]
+     ]
+    ]
+   },
+   "production": {
+    "turns": 100,
+    "intent_correct": 86,
+    "constraint_scored_turns": 88,
+    "true_positive_pairs": 122,
+    "predicted_pairs": 133,
+    "expected_pairs": 128,
+    "precision": 0.9172932330827067,
+    "recall": 0.953125,
+    "f1": 0.9348659003831417,
+    "exact_match_turns": 78,
+    "spurious_pairs": 11,
+    "spurious_rate": 0.08270676691729323,
+    "missed_pairs": 6,
+    "missed_rate": 0.046875,
+    "no_usable_output": 0,
+    "no_usable_output_rate": 0.0,
+    "p50_ms": 567,
+    "p95_ms": 1242,
+    "spurious_detail": [
+     [
+      "heldout3_008",
+      [
+       [
+        "query",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_012",
+      [
+       [
+        "max_spice",
+        5
+       ]
+      ]
+     ],
+     [
+      "heldout3_014",
+      [
+       [
+        "min_spice",
+        1
+       ],
+       [
+        "query",
+        "dish|seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "query",
+        "breakfast"
+       ],
+       [
+        "max_spice",
+        0
+       ],
+       [
+        "min_spice",
+        0
+       ]
+      ]
+     ],
+     [
+      "heldout3_018",
+      [
+       [
+        "max_spice",
+        5
+       ]
+      ]
+     ],
+     [
+      "heldout3_027",
+      [
+       [
+        "less_spicy",
+        true
+       ]
+      ]
+     ],
+     [
+      "heldout3_049",
+      [
+       [
+        "query",
+        "biryani|veg"
+       ]
+      ]
+     ],
+     [
+      "heldout3_084",
+      [
+       [
+        "query",
+        "everything"
+       ]
+      ]
+     ]
+    ],
+    "missed_detail": [
+     [
+      "heldout3_014",
+      [
+       [
+        "cuisine",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_016",
+      [
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_024",
+      [
+       [
+        "cuisine",
+        "seafood"
+       ]
+      ]
+     ],
+     [
+      "heldout3_027",
+      [
+       [
+        "max_spice",
+        2
+       ]
+      ]
+     ],
+     [
+      "heldout3_049",
+      [
+       [
+        "query",
+        "biryani"
+       ]
+      ]
+     ],
+     [
+      "heldout3_060",
+      [
+       [
+        "option_index",
+        1
+       ]
+      ]
+     ]
+    ]
+   }
+  }
+ },
+ "detail": {
+  "interpreter_stats": {
+   "calls": 100,
+   "model_ok": 100,
+   "fell_back": 0,
+   "invalid_output": 0,
+   "provider_errors": {},
+   "guard_overrides": 1,
+   "validator_dropped": {
+    "fresh": 10,
+    "restaurant": 1,
+    "cuisine": 1,
+    "intent:order": 1,
+    "intent:select": 1,
+    "cheaper": 1,
+    "max_spice": 1,
+    "clear": 1
+   },
+   "validator_added": {
+    "cuisine": 7,
+    "veg_only": 1,
+    "option_reference": 1,
+    "clear:cuisine": 1,
+    "clear:max_eta": 1,
+    "intent:discover": 1,
+    "clear:spice": 1,
+    "clear:max_price": 1,
+    "clear:min_rating": 1
+   }
+  }
+ }
+}
