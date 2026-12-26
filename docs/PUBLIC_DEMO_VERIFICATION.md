@@ -25,3 +25,6 @@ Result: **FAILURES - see below** (13/14)
 Note on the one failure: HSTS is not sent by the public deployment. TLS is terminated by Render's edge, which does not add `Strict-Transport-Security`; the Caddy compose profile does (verified in CI). It is a hardening header, not a functional defect, and is accepted for the demo.
 
 Manual checks (browser, incognito) are recorded in docs/SUBMISSION_CHECKLIST.md once done.
+
+## Persistence across a redeploy
+After pushing `cf58011` (Render autoDeploy rebuilds and restarts the service), `deploy/smoke.py --after-restart` was run against the public URL: the order and token created in the first run were still readable (`order survived the restart`, `order readable after restart` pass; only HSTS failed, see above). Caveat: I could not see Render's dashboard, so that the redeploy had finished before the check is inferred from the timing (about 6.5 minutes after the push), not confirmed. The data lives in Neon, not in the service.
