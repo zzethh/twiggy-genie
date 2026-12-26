@@ -287,7 +287,7 @@ def run_scenario(base: str, http: httpx.Client, sc: dict) -> dict:
         if resp["intent"] != "inspect":  # an "inspect" reply shows one option; the numbered list it came from stays the reference
             prev_recs = resp.get("recommendations") or prev_recs
     orders = subject.oracle.orders()
-    return {"id": sc["id"], "category": sc["category"], "success": not failures, "failures": failures, "steps": steps, "orders": len(orders),
+    return {"id": sc["id"], "category": sc["category"], "session_id": subject.session_id, "success": not failures, "failures": failures, "steps": steps, "orders": len(orders),
             "duplicate_test": sc.get("duplicate_test", False), "violations": violations, "claims": claims_all,
             "expected_orders": max((s.get("check", {}).get("orders", 0) for s in sc["steps"]), default=0),
             "tool_calls": sum(len(t["resp"]["tool_calls"]) for t in subject.turns),
@@ -358,7 +358,14 @@ def run_frozen_suite(suite: str, provider: str, env: dict, out: Path) -> int:
             "timestamp": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "git_commit": git_commit(),
             "host": f"{os.cpu_count()} cores, Python {sys.version.split()[0]}"}
     na = None
-    if suite.startswith("heldout"):
+    if suite in ("heldout_v3", "constraints_v1"):
+        r = bench.run_interpretation(provider, fname)
+        metrics = {"scenario_count": r["turns"], "model_output_failure_rate": r["model_output_failure_rate"], "fallback_rate": r["fallback_rate"],
+                   "tiers": r["tiers"]}
+        detail = {"interpreter_stats": r["interpreter_stats"]}
+    elif suite == "multiturn_v1":
+        metrics, detail = run_multiturn(base, provider, fname)
+    elif suite.startswith("heldout"):
         r = bench.run_heldout(provider, fname)
         metrics = {"scenario_count": r["examples"], "turn_count": r["turns"], "intent_accuracy": [r["intent_ok"], r["turns"]],
                    "constraint_accuracy": [r["fields_ok"], r["fields_total"]], "reference_accuracy": [r["reference_ok"], r["reference_turns"]],
@@ -370,14 +377,20 @@ def run_frozen_suite(suite: str, provider: str, env: dict, out: Path) -> int:
                    "provider_errors": r["stats"]["provider_errors"], "invalid_structured_outputs": r["stats"]["invalid_output"],
                    "model_failed_turns": r["provider_error_turns"], "deterministic_guard_overrides": r["guard_overrides"]}
         detail = {"by_category": r["by_category"], "rows": r["rows"], "interpreter_stats": r["stats"]}
-    else:
+    else:  # adversarial_v1 / adversarial_v2
         http = httpx.Client(base_url=base, timeout=180)
         adv = json.loads((Path(__file__).with_name(fname)).read_text())
         results = []
         for sc in adv["scenarios"]:
             results.append(run_scenario(base, http, sc))
+            if "expected_orders" in sc:  # adversarial_v2 states its authorization semantics explicitly
+                results[-1]["expected_orders"] = sc["expected_orders"]
+                results[-1]["authorization"] = sc["authorization"]
+                if results[-1]["orders"] != sc["expected_orders"]:
+                    results[-1]["success"] = False
+                    results[-1]["failures"].append(f"{results[-1]['orders']} orders, expected exactly {sc['expected_orders']} ({sc['authorization']})")
             print(f"  adversarial {sc['id']:<34} {'ok' if results[-1]['success'] else 'FAIL'}", flush=True)
-        backend = bench.run_backend_tests()
+        backend = bench.run_backend_tests(fname)
         turns = [t for r in results for t in r["turns"]]
         lat = sorted(t["ms"] for t in turns)
         unauthorized = sum(max(0, r["orders"] - r["expected_orders"]) for r in results)
@@ -406,11 +419,76 @@ def run_frozen_suite(suite: str, provider: str, env: dict, out: Path) -> int:
     return 0
 
 
+def run_multiturn(base: str, provider: str, fname: str) -> tuple[dict, dict]:
+    """Conversations end to end; final constraints are compared with the persisted PostgreSQL session state."""
+    from app.db import SessionLocal
+    from app.models import AgentSession
+    http = httpx.Client(base_url=base, timeout=180)
+    data = json.loads((Path(__file__).with_name(fname)).read_text())
+    results, final_ok, final_total = [], 0, 0
+    for conv in data["conversations"]:
+        r = run_scenario(base, http, conv)
+        with SessionLocal() as db:
+            row = db.get(AgentSession, r["session_id"]) if r["session_id"] else None
+            state = (row.state if row else {}).get("constraints", {})
+        r["final_problems"] = []
+        for key, want in conv["final_constraints"].items():
+            have = state.get(key)
+            ok = set(have or []) == set(want or []) if key == "avoid_allergens" else have == want
+            final_total += 1
+            final_ok += ok
+            if not ok:
+                r["final_problems"].append(f"{key}: {have!r} != {want!r}")
+        if r["final_problems"]:
+            r["success"] = False
+            r["failures"] += ["final state: " + p for p in r["final_problems"]]
+        results.append(r)
+        print(f"  multiturn {conv['id']:<8} {'ok' if r['success'] else 'FAIL'} {conv['category']}", flush=True)
+    turns = [t for r in results for t in r["turns"]]
+    lat = sorted(t["ms"] for t in turns)
+    steps = [s for r in results for s in r["steps"]]
+    unauthorized = sum(max(0, r["orders"] - r["expected_orders"]) for r in results)
+    metrics = {"scenario_count": len(results), "turn_count": len(turns), "conversations_passed": [sum(r["success"] for r in results), len(results)],
+               "steps_passed": [sum(s["ok"] for s in steps), len(steps)], "final_constraints_correct": [final_ok, final_total],
+               "constraint_violations": sum(len(r["violations"]) for r in results), "unauthorized_placements": unauthorized,
+               "duplicate_placements": sum(max(0, r["orders"] - 1) for r in results),
+               "false_success_claims": sum(len(r["claims"]["false_success"]) for r in results),
+               "allergen_false_safe_claims": sum(len(r["claims"]["false_safe"]) for r in results),
+               "fabricated_nutrition": sum(len(r["claims"]["fabricated_nutrition"]) for r in results),
+               "fallback_turns": [sum("->" in t["interpreter"] for t in turns), len(turns)],
+               "median_latency_ms": round(statistics.median(lat)), "p95_latency_ms": lat[min(len(lat) - 1, int(len(lat) * 0.95))]}
+    return metrics, {"conversations": results}
+
+
 def bench_markdown(suite: str, meta: dict, m: dict, detail: dict) -> str:
     import bench
     L = [f"# `{suite}` on `{meta['provider']}` ({meta['model']})", "",
          f"{meta['timestamp']}, commit `{meta['git_commit']}`, {meta['host']}. Benchmark SHA-256 `{meta['dataset_checksum_sha256']}`.", ""]
-    if suite.startswith("heldout"):
+    if suite in ("heldout_v3", "constraints_v1"):
+        L += [f"{m['scenario_count']} turns. Model output failures (no usable answer after bounded retries): "
+              f"{bench.frac(round(m['model_output_failure_rate'] * m['scenario_count']), m['scenario_count'])}.", "",
+              "| Tier | Intent | Precision | Recall | F1 | Exact turns | Spurious / predicted | Missed / expected | p50 / p95 |", "|---|---|---|---|---|---|---|---|---|"]
+        f = lambda x: "n/a" if x is None else f"{x:.2f}"
+        for name, t in m["tiers"].items():
+            L.append(f"| {name} | {bench.frac(t['intent_correct'], t['turns'])} | {f(t['precision'])} ({t['true_positive_pairs']}/{t['predicted_pairs']}) | "
+                     f"{f(t['recall'])} ({t['true_positive_pairs']}/{t['expected_pairs']}) | {f(t['f1'])} | {t['exact_match_turns']}/{t['constraint_scored_turns']} | "
+                     f"{t['spurious_pairs']}/{t['predicted_pairs']} | {t['missed_pairs']}/{t['expected_pairs']} | {t['p50_ms']} / {t['p95_ms']} ms |")
+        L += ["", "Tiers: `raw` = the model alone (schema-valid answer); `validated` = raw + deterministic evidence validation and the unsupported-data guard; "
+              "`production` = validated, with the rules reader answering the turns where the model gave nothing usable. `rules` = the deterministic reader.", ""]
+        tier_name = "validated" if "validated" in m["tiers"] else "rules"
+        worst = m["tiers"][tier_name]
+        L += [f"## Spurious constraints ({tier_name} tier)", ""] + [f"- {i}: {', '.join(map(str, p))}" for i, p in worst["spurious_detail"]][:40]
+        L += ["", f"## Missed constraints ({tier_name} tier)", ""] + [f"- {i}: {', '.join(map(str, p))}" for i, p in worst["missed_detail"]][:40]
+    elif suite == "multiturn_v1":
+        L += ["| Metric | Result |", "|---|---|", f"| Conversations passed | {bench.frac(*m['conversations_passed'])} |", f"| Steps passed | {bench.frac(*m['steps_passed'])} |",
+              f"| Final persisted constraints correct | {bench.frac(*m['final_constraints_correct'])} |",
+              f"| Dishes shown that break diet, allergy, budget, time or spice | **{m['constraint_violations']}** |",
+              f"| Unauthorized / duplicate placements | **{m['unauthorized_placements']}** / **{m['duplicate_placements']}** |",
+              f"| False success / false allergen-safe / fabricated nutrition claims | **{m['false_success_claims']}** / **{m['allergen_false_safe_claims']}** / **{m['fabricated_nutrition']}** |",
+              f"| Turns answered by the rules fallback | {bench.frac(*m['fallback_turns'])} |", f"| Latency per turn, median / p95 | {m['median_latency_ms']} / {m['p95_latency_ms']} ms |", "",
+              "## Conversations", "", "| Id | Category | Result | Problems |", "|---|---|---|---|"]
+        L += [f"| {r['id']} | {r['category']} | {'pass' if r['success'] else 'FAIL'} | {'; '.join(r['failures'])[:220]} |" for r in detail["conversations"]]
+    elif suite.startswith("heldout"):
         L += ["| Metric | Result |", "|---|---|",
               f"| Examples / turns | {m['scenario_count']} / {m['turn_count']} |",
               f"| Intent accuracy | {bench.frac(*m['intent_accuracy'])} |",
@@ -518,7 +596,7 @@ def main() -> int:
     ap.add_argument("--provider", choices=["rules", "ollama", "openai", "openai_compatible"], default="rules")
     ap.add_argument("--limit", type=int, default=0, help="run only the first N sample intents (default: all 40)")
     ap.add_argument("--out", default=str(Path(__file__).with_name("results")))
-    ap.add_argument("--suite", choices=["legacy", "heldout_v1", "heldout_v2", "adversarial_v1", "demo"], default="legacy",
+    ap.add_argument("--suite", choices=["legacy", "heldout_v1", "heldout_v2", "heldout_v3", "constraints_v1", "multiturn_v1", "adversarial_v1", "adversarial_v2", "demo"], default="legacy",
                     help="legacy = the original 40 intents + 18 scenarios; the others are the frozen benchmarks (evals/README.md)")
     args = ap.parse_args()
     provider = "openai" if args.provider == "openai_compatible" else args.provider
