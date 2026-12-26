@@ -12,6 +12,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db import SessionLocal, init_db
 from app.models import Dish, Restaurant
 
@@ -129,7 +130,8 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
-    init_db()
+    if settings.app_env != "production":
+        init_db()  # production schemas come from `python -m app.migrate upgrade`
     with SessionLocal() as session:
         print(seed(session, args.data_dir).summary())
 

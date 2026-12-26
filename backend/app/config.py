@@ -4,6 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    # "production" fails closed: it needs DATABASE_URL, a migrated schema and explicit (non-wildcard) CORS, and never auto-creates tables.
+    app_env: str = "development"
     database_url: str = ""
     eval_token_enabled: bool = True
     # Agent interpreter: "rules" (default, no model, fully offline), "openai" (any OpenAI-compatible

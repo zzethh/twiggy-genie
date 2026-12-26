@@ -33,7 +33,11 @@ mcp_backend: BackendClient
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    init_db()
+    if settings.app_env == "production":
+        from app.migrate import assert_schema_current
+        assert_schema_current()  # fail closed: never run on an unmigrated schema or create tables behind the migrations' back
+    else:
+        init_db()
     async with mcp.session_manager.run():
         yield
     await mcp_backend.aclose()
