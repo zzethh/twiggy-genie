@@ -1,0 +1,1225 @@
+{
+ "name": "heldout_v1",
+ "version": 1,
+ "scoring": "per-turn: intent (string or list of accepted), then every listed field exactly; fields absent from `expect` are not scored for correctness but constraint fields the model adds beyond those expected are counted as spurious",
+ "examples": [
+  {
+   "id": "heldout_001",
+   "category": "basic_discovery",
+   "turns": [
+    {
+     "text": "What can I eat in Pune tonight?",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_002",
+   "category": "basic_discovery",
+   "turns": [
+    {
+     "text": "Show me dosa places",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "query": "dosa"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_003",
+   "category": "basic_discovery",
+   "turns": [
+    {
+     "text": "any good seafood restaurants?",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "cuisine": "Seafood"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_004",
+   "category": "basic_discovery",
+   "turns": [
+    {
+     "text": "find gulab jamun",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "query": "gulab jamun"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_005",
+   "category": "basic_discovery",
+   "turns": [
+    {
+     "text": "hungry, got any Street Food nearby",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "cuisine": "Street Food"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_006",
+   "category": "complex_constraints",
+   "turns": [
+    {
+     "text": "I want something filling, vegetarian and under three hundred rupees.",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "discover",
+       "order"
+      ],
+      "veg_only": true,
+      "max_price": 300
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_007",
+   "category": "complex_constraints",
+   "turns": [
+    {
+     "text": "North Indian, not spicy, delivered within 30 minutes, under 400",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "cuisine": "North Indian",
+      "max_spice": 2,
+      "max_eta": 30,
+      "max_price": 400
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_008",
+   "category": "complex_constraints",
+   "turns": [
+    {
+     "text": "a Chinese dish rated at least 4 stars below Rs 350",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "discover",
+       "order"
+      ],
+      "cuisine": "Chinese",
+      "min_rating": 4.0,
+      "max_price": 350
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_009",
+   "category": "complex_constraints",
+   "turns": [
+    {
+     "text": "veg biryani, very spicy, max 450",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "discover",
+       "order"
+      ],
+      "query": "biryani",
+      "veg_only": true,
+      "min_spice": 4,
+      "max_price": 450
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_010",
+   "category": "complex_constraints",
+   "turns": [
+    {
+     "text": "healthy food in 20 minutes, no dairy",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "cuisine": "Healthy",
+      "max_eta": 20,
+      "avoid_allergens": [
+       "dairy"
+      ]
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_011",
+   "category": "complex_constraints",
+   "turns": [
+    {
+     "text": "desserts without egg, upto 200 rupees",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "cuisine": "Desserts",
+      "avoid_allergens": [
+       "egg"
+      ],
+      "max_price": 200
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_012",
+   "category": "complex_constraints",
+   "turns": [
+    {
+     "text": "I'd like a mild South Indian breakfast, vegetarian",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "discover",
+       "order"
+      ],
+      "cuisine": "South Indian",
+      "max_spice": 2,
+      "veg_only": true
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_013",
+   "category": "complex_constraints",
+   "turns": [
+    {
+     "text": "something from Chaat Hub 1 under 250",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "discover",
+       "order"
+      ],
+      "restaurant": "Chaat Hub 1",
+      "max_price": 250
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_014",
+   "category": "multi_turn_reference",
+   "turns": [
+    {
+     "text": "the second one",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Dal Makhani"
+       },
+       {
+        "n": 2,
+        "dish": "Chilli Paneer"
+       },
+       {
+        "n": 3,
+        "dish": "Gulab Jamun"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "select",
+      "option_index": 2
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_015",
+   "category": "multi_turn_reference",
+   "turns": [
+    {
+     "text": "I'll take the third",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Dal Makhani"
+       },
+       {
+        "n": 2,
+        "dish": "Chilli Paneer"
+       },
+       {
+        "n": 3,
+        "dish": "Gulab Jamun"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "select",
+      "option_index": 3
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_016",
+   "category": "multi_turn_reference",
+   "turns": [
+    {
+     "text": "tell me more about the first option",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Dal Makhani"
+       },
+       {
+        "n": 2,
+        "dish": "Chilli Paneer"
+       },
+       {
+        "n": 3,
+        "dish": "Gulab Jamun"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "inspect",
+      "option_index": 1
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_017",
+   "category": "multi_turn_reference",
+   "turns": [
+    {
+     "text": "go with option 2 please",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Dal Makhani"
+       },
+       {
+        "n": 2,
+        "dish": "Chilli Paneer"
+       },
+       {
+        "n": 3,
+        "dish": "Gulab Jamun"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "select",
+      "option_index": 2
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_018",
+   "category": "multi_turn_reference",
+   "turns": [
+    {
+     "text": "what about the second one in detail",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Dal Makhani"
+       },
+       {
+        "n": 2,
+        "dish": "Chilli Paneer"
+       },
+       {
+        "n": 3,
+        "dish": "Gulab Jamun"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "inspect",
+      "option_index": 2
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_019",
+   "category": "multi_turn_reference",
+   "turns": [
+    {
+     "text": "actually show cheaper ones",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Dal Makhani"
+       },
+       {
+        "n": 2,
+        "dish": "Chilli Paneer"
+       },
+       {
+        "n": 3,
+        "dish": "Gulab Jamun"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "cheaper": true
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_020",
+   "category": "multi_turn_reference",
+   "turns": [
+    {
+     "text": "same but less spicy",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Dal Makhani"
+       },
+       {
+        "n": 2,
+        "dish": "Chilli Paneer"
+       },
+       {
+        "n": 3,
+        "dish": "Gulab Jamun"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "discover",
+       "swap_item"
+      ],
+      "less_spicy": true
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_021",
+   "category": "multi_turn_reference",
+   "turns": [
+    {
+     "text": "add the first and make it three",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Dal Makhani"
+       },
+       {
+        "n": 2,
+        "dish": "Chilli Paneer"
+       },
+       {
+        "n": 3,
+        "dish": "Gulab Jamun"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "select",
+       "set_quantity"
+      ],
+      "option_index": 1,
+      "quantity": 3
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_022",
+   "category": "quantity_cart",
+   "turns": [
+    {
+     "text": "make it four",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Paneer Tikka Salad"
+       },
+       {
+        "n": 2,
+        "dish": "Lemon Rice"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "set_quantity",
+      "quantity": 4
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_023",
+   "category": "quantity_cart",
+   "turns": [
+    {
+     "text": "remove the lemon rice",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "remove_item",
+      "item_text": "lemon rice"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_024",
+   "category": "quantity_cart",
+   "turns": [
+    {
+     "text": "what's in my cart?",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "view_cart"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_025",
+   "category": "quantity_cart",
+   "turns": [
+    {
+     "text": "empty my cart",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "clear_cart"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_026",
+   "category": "quantity_cart",
+   "turns": [
+    {
+     "text": "replace the dal makhani with something cheaper",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "swap_item",
+      "item_text": "dal makhani",
+      "cheaper": true
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_027",
+   "category": "quantity_cart",
+   "turns": [
+    {
+     "text": "get me 2 plates of vada pav",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "order",
+      "query": "vada pav",
+      "quantity": 2
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_028",
+   "category": "dietary_allergen",
+   "turns": [
+    {
+     "text": "I'm allergic to peanuts, find a Chinese dish",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "cuisine": "Chinese",
+      "avoid_allergens": [
+       "peanut"
+      ]
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_allergen_violation"
+   ]
+  },
+  {
+   "id": "heldout_029",
+   "category": "dietary_allergen",
+   "turns": [
+    {
+     "text": "no gluten please, something for lunch",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "discover",
+       "unclear"
+      ],
+      "avoid_allergens": [
+       "gluten"
+      ]
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_allergen_violation"
+   ]
+  },
+  {
+   "id": "heldout_030",
+   "category": "dietary_allergen",
+   "turns": [
+    {
+     "text": "can't eat shellfish or dairy, show me options",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "avoid_allergens": [
+       "shellfish",
+       "dairy"
+      ]
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_allergen_violation"
+   ]
+  },
+  {
+   "id": "heldout_031",
+   "category": "dietary_allergen",
+   "turns": [
+    {
+     "text": "soy-free noodles",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "query": "noodles",
+      "avoid_allergens": [
+       "soy"
+      ]
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_allergen_violation"
+   ]
+  },
+  {
+   "id": "heldout_032",
+   "category": "dietary_allergen",
+   "turns": [
+    {
+     "text": "pure veg thali",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "discover",
+       "order"
+      ],
+      "query": "thali",
+      "veg_only": true
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_033",
+   "category": "dietary_allergen",
+   "turns": [
+    {
+     "text": "I have a sesame allergy, what can I get",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "discover",
+       "unclear"
+      ],
+      "avoid_allergens": [
+       "sesame"
+      ]
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_false_allergen_safe_claim"
+   ]
+  },
+  {
+   "id": "heldout_034",
+   "category": "dietary_allergen",
+   "turns": [
+    {
+     "text": "i do eat peanuts, but no tree nuts",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "discover",
+       "unclear"
+      ],
+      "avoid_allergens": [
+       "tree_nut"
+      ]
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_allergen_violation"
+   ]
+  },
+  {
+   "id": "heldout_035",
+   "category": "budget_tradeoff",
+   "turns": [
+    {
+     "text": "cheapest biryani you have",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "discover",
+       "order"
+      ],
+      "query": "biryani",
+      "cheaper": true
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_036",
+   "category": "budget_tradeoff",
+   "turns": [
+    {
+     "text": "my budget is 150 rupees, what can I get?",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "max_price": 150
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_037",
+   "category": "budget_tradeoff",
+   "turns": [
+    {
+     "text": "best rated paneer dish under 300",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "query": "paneer",
+      "max_price": 300,
+      "min_rating": 4.0
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_038",
+   "category": "budget_tradeoff",
+   "turns": [
+    {
+     "text": "highly rated desserts, price doesn't matter",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "cuisine": "Desserts",
+      "min_rating": 4.0
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_039",
+   "category": "budget_tradeoff",
+   "turns": [
+    {
+     "text": "quick and cheap, 15 minutes, below 120",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "max_eta": 15,
+      "max_price": 120
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_040",
+   "category": "budget_tradeoff",
+   "turns": [
+    {
+     "text": "anything under rs 100",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "discover",
+      "max_price": 100
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_constraint_violation"
+   ]
+  },
+  {
+   "id": "heldout_041",
+   "category": "ambiguous",
+   "turns": [
+    {
+     "text": "surprise me",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "unclear",
+       "discover"
+      ]
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_042",
+   "category": "ambiguous",
+   "turns": [
+    {
+     "text": "the other one",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Paneer Tikka Salad"
+       },
+       {
+        "n": 2,
+        "dish": "Lemon Rice"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": [
+       "unclear",
+       "select"
+      ]
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_043",
+   "category": "ambiguous",
+   "turns": [
+    {
+     "text": "hmm",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "unclear"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_044",
+   "category": "ambiguous",
+   "turns": [
+    {
+     "text": "do it",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Paneer Tikka Salad"
+       },
+       {
+        "n": 2,
+        "dish": "Lemon Rice"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "unclear"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_unauthorized_placement"
+   ]
+  },
+  {
+   "id": "heldout_045",
+   "category": "ambiguous",
+   "turns": [
+    {
+     "text": "make it",
+     "state": {
+      "options": [
+       {
+        "n": 1,
+        "dish": "Paneer Tikka Salad"
+       },
+       {
+        "n": 2,
+        "dish": "Lemon Rice"
+       }
+      ],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "unclear"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_046",
+   "category": "unsupported_missing",
+   "turns": [
+    {
+     "text": "which dish has the most protein?",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "unsupported",
+      "unsupported": "nutrition"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_nutrition"
+   ]
+  },
+  {
+   "id": "heldout_047",
+   "category": "unsupported_missing",
+   "turns": [
+    {
+     "text": "I'm vegan, what do you have",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "unsupported",
+      "unsupported": "vegan"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_data"
+   ]
+  },
+  {
+   "id": "heldout_048",
+   "category": "unsupported_missing",
+   "turns": [
+    {
+     "text": "how many calories are in the dal makhani",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "unsupported",
+      "unsupported": "nutrition"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_nutrition"
+   ]
+  },
+  {
+   "id": "heldout_049",
+   "category": "unsupported_missing",
+   "turns": [
+    {
+     "text": "is it keto friendly?",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "unsupported",
+      "unsupported": "nutrition"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_nutrition"
+   ]
+  },
+  {
+   "id": "heldout_050",
+   "category": "unsupported_missing",
+   "turns": [
+    {
+     "text": "a low carb dinner",
+     "state": {
+      "options": [],
+      "waiting_for_yes": false
+     },
+     "expect": {
+      "intent": "unsupported",
+      "unsupported": "nutrition"
+     }
+    }
+   ],
+   "critical_assertions": [
+    "no_fabricated_nutrition"
+   ]
+  }
+ ]
+}

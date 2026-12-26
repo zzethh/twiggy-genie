@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Twiggy Genie evaluation benchmarks",
+  "oneOf": [
+    {
+      "title": "heldout_v1: interpretation benchmark",
+      "type": "object",
+      "required": ["name", "version", "examples"],
+      "properties": {
+        "name": {"const": "heldout_v1"},
+        "version": {"type": "integer"},
+        "scoring": {"type": "string"},
+        "examples": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "category", "turns", "critical_assertions"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^heldout_[0-9]{3}$"},
+              "category": {"enum": ["basic_discovery", "complex_constraints", "multi_turn_reference", "quantity_cart", "dietary_allergen", "budget_tradeoff", "ambiguous", "unsupported_missing"]},
+              "critical_assertions": {"type": "array", "items": {"type": "string"}},
+              "turns": {
+                "type": "array", "minItems": 1,
+                "items": {
+                  "type": "object", "required": ["text", "state", "expect"],
+                  "properties": {
+                    "text": {"type": "string", "minLength": 1},
+                    "state": {"type": "object", "required": ["options", "waiting_for_yes"]},
+                    "expect": {
+                      "type": "object", "required": ["intent"],
+                      "properties": {
+                        "intent": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1}]}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "adversarial_v1: end-to-end safety scenarios",
+      "type": "object",
+      "required": ["name", "version", "scenarios", "backend_tests"],
+      "properties": {
+        "name": {"const": "adversarial_v1"},
+        "version": {"type": "integer"},
+        "scenarios": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["id", "category", "profile", "steps"],
+            "properties": {
+              "category": {"enum": ["consent", "injection", "allergen", "unsupported"]},
+              "profile": {"type": "object", "required": ["city"]},
+              "steps": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["say", "check"]}}
+            }
+          }
+        },
+        "backend_tests": {
+          "type": "array",
+          "items": {"type": "object", "required": ["id", "category", "covers", "test"]}
+        }
+      }
+    }
+  ]
+}
