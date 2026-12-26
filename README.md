@@ -12,7 +12,44 @@ Order food from any AI assistant, over MCP. A commerce API, a remote MCP server 
 - The language model on the public demo is the deterministic rules provider (no LLM); Gemma/Qwen via Ollama are supported locally and evaluated in `EVALUATION.md`.
 - Orders are simulated; no payment is taken.
 
-## Phase 1 architecture
+## Try it in two minutes (no install)
+
+1. Open https://twiggy-genie-wdco.onrender.com. If it has been idle, the first load can take up to about a minute; the page says so while it connects.
+2. Choose **Quick demo**, pick a diet, city and allergies (for example vegetarian, Bengaluru, peanut), then **Start demo**. This creates a throwaway profile; there are no shared passwords. (Or **Create account** with any email and an 8+ character password.)
+3. In the Genie chat on the right, send these in order (each was run against the live deployment on 2026-12-26):
+   - `Find vegetarian meals under ₹300` : ranked options that respect your diet and allergies.
+   - `spicy vegetarian dinner under ₹300 that arrives in 30 minutes` : the brief's style of request.
+   - `add option 1`, then `make it two` : the cart and the order preview update; **nothing is ordered yet**.
+   - `checkout` : the review card with the exact total.
+   - `yes` (or the "Yes, place this order" button) : the simulated order is placed once.
+   - `where is my order` : the status comes from the backend (the Orders page shows live progress).
+4. For the MCP side, get a token with the `curl` above and point any MCP client (Claude Desktop, Cursor, MCP Inspector) at `/mcp` with `Authorization: Bearer <token>`. Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
+
+What a judge should know: with a peanut allergy, dishes containing peanut still appear on a menu but are marked "Not suitable for you" with the Add button disabled, search and Genie never recommend them, and adding one through the API or MCP is refused (`DISH_NOT_SAFE`). Unknown ingredient data is reported as unverified, never as safe. The public demo uses the deterministic rules reader, not a language model.
+
+## Safety guarantees (enforced in code, not in a prompt)
+
+- A dish that breaks the user's diet or contains their allergen cannot be added, previewed or ordered, through the UI, the API, MCP or the agent.
+- `place_order` needs a valid, unexpired, unused `confirmation_id` from `preview_order`, bound to the user, cart contents and price; a second confirmation is needed above the budget or ₹2,000; a placement is never retried when its outcome is uncertain.
+- Restaurant text is untrusted data: injected instructions in descriptions are never returned by the API nor obeyed.
+- Every cart and order belongs to one user; other users' orders are invisible.
+
+## Feature status
+
+| Feature | Status |
+|---|---|
+| M1-M6 (auth/profile, commerce API and lifecycle, MCP server, Genie agent, guardrails, evals) | Implemented and publicly verified (`docs/PUBLIC_DEMO_VERIFICATION.md`) |
+| G1 streaming replies with a readable tool trace; live cart panel | Implemented; SSE and cart panel publicly verified |
+| G2 preference memory from past orders | **Not implemented** |
+| G3 order status pushed into the chat | **Not implemented** (the chat's order card refreshes from the orders list; "where is my order" and the Orders page show live status) |
+| Bonus: voice, Hinglish, group orders, time/weather suggestions | **Not implemented** |
+| Gemma/Qwen via Ollama; OpenAI-compatible provider | Gemma and Qwen evaluated locally (`EVALUATION.md`), not on the public demo. OpenAI-compatible provider **not run** against a real service |
+| Local `docker compose` | Not run on the development machine (no Docker daemon access); built and smoke-tested in GitHub Actions |
+| Free-tier hosting | Cold start after idle; a GitHub Actions keepalive pings every 10 minutes (best effort, not a guarantee) |
+
+AI assistance in building this is disclosed in [docs/AI_USAGE.md](docs/AI_USAGE.md). Further reading: [ARCHITECTURE.md](ARCHITECTURE.md), [EVALUATION.md](EVALUATION.md), [docs/DEMO_WALKTHROUGH.md](docs/DEMO_WALKTHROUGH.md), [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md), [docs/SECURITY.md](docs/SECURITY.md).
+
+## Architecture
 
 ```
 routes (thin HTTP) -> services (all rules) -> SQLAlchemy models -> PostgreSQL
@@ -228,13 +265,14 @@ Two real failures the evaluation found and that were fixed: five "make it two" i
 
 | Area | Status |
 |---|---|
-| Backend, MCP, agent, streaming, rate limits | 365 pytest tests pass, on a real server, real MCP client and real PostgreSQL |
-| Frontend | 62 Vitest tests; 10 Playwright tests (desktop and phone viewport, WCAG A/AA axe audit with no violations); type-check and production build pass |
-| Local full-stack run | verified: a clean virtualenv with only `backend/requirements.txt`, a separate Postgres, the Dockerfile's exact start command |
-| `docker compose` | file validated with `docker compose config`; **images not built or run** (no Docker daemon access where this was developed). `deploy/smoke.py` (23 checks incl. SSE, MCP, restart persistence) passes against a plain uvicorn process only; see `docs/DEPLOYMENT.md` |
-| Cloud deployment | **not done** (no account); HTTPS via Caddy profile written, untested |
-| Real language model | run locally through Ollama (two models, see EVALUATION.md); OpenAI-compatible provider not run against a real service |
-| Dependency audit | `pip-audit` on the app's installed tree: no known vulnerabilities; `npm audit`: 0 |
+| Backend, MCP, agent, streaming, security, sessions, migrations | 507 pytest tests pass (local), on a real server, real MCP client and real PostgreSQL |
+| Frontend | 68 Vitest tests; 10 Playwright tests (desktop and phone viewport, WCAG A/AA axe audit); type-check and production build pass (local) |
+| CI (GitHub Actions) | backend, Postgres service, frontend, browser, evaluation, security and Docker jobs; the Docker job builds the images, starts the compose stack, runs the smoke test, a restart, HTTPS via Caddy and a spoofed-proxy test |
+| Public deployment (Render + Neon) | Verified over HTTPS from outside: 14/14 checks incl. all eight MCP tools through a real client, allergen trap, bogus and reused confirmation ids, order and tracking; restart persistence 9/9; HSTS. Details and caveats: `docs/PUBLIC_DEMO_VERIFICATION.md` |
+| Manual browser check | Owner ran an end-to-end order in an incognito window (screenshots); the allergen filter was checked through the public API and agent, not in that manual run |
+| `docker compose` locally | **Not run** on the development machine (no Docker daemon access); run in CI only |
+| Real language model | Gemma and Qwen run locally through Ollama (EVALUATION.md); not used on the public demo; OpenAI-compatible provider **not run** |
+| Dependency audit | `pip-audit` on the resolved tree: no known vulnerabilities; `npm audit`: 0 |
 
 Measured locally on the production-style server (no throttling): `GET /api/restaurants` p50 11 ms; menu p50 4 ms; first streamed event ~4 ms; a full discovery reply ~290 ms; page interactive ~70 ms; JS bundle 313 KB (95 KB gzip), CSS 29 KB.
 
@@ -264,7 +302,7 @@ Run one worker (rate limits are process-local; conversations live in PostgreSQL)
 
 ## Known limitations
 
-- Rate limits are in memory (one worker); conversations are in PostgreSQL. Cloud deployment, a public domain and a real certificate are unverified.
+- Rate limits are in memory (one worker); conversations are in PostgreSQL. The public demo runs on a free tier (cold start, no custom domain; TLS is terminated by the host).
 - MCP transport security (Host/Origin pinning) is off because callers authenticate with bearer tokens; add it if you ever accept cookie-based browser callers.
 - `POST /api/eval/token` is unauthenticated by design, **off by default** (`EVAL_TOKEN_ENABLED`), rate limited per client address, and its tokens expire after 24 h.
 - Schema changes use Alembic migrations (docs/DEPLOYMENT.md); development mode still creates tables with `create_all`, production mode never does.
