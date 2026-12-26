@@ -66,7 +66,7 @@ class AgentService:
         context. Neither comes from the message, and the token is never stored in the session."""
         session, created = opened or self.store.open(request.session_id, owner)  # SessionNotFound for a stranger's id
         request_id = request_id or secrets.token_hex(6)
-        async with session.lock:  # one turn at a time per conversation
+        async with self.store.turn(session):  # one turn at a time per conversation, across processes (SessionBusy otherwise)
             gateway = McpGateway(self.mcp_target, token)
             gateway.on_call = progress
             turn = Turn(session, gateway, request_id)
@@ -82,16 +82,16 @@ class AgentService:
             finally:
                 await gateway.aclose()
             session.remember("assistant", turn.message)
-        pending = session.pending
-        response = AgentResponse(
-            pending_confirmation=None if pending is None else {
-                "stage": "second" if pending.stage == "await_reconfirm" else "first", "total": pending.total_paise / 100,
-                "requires_second": pending.requires_reconfirmation},
-            session_id=session.id, request_id=request_id, message=turn.message, intent=turn.intent,
-            recommendations=turn.recommendations, cart=turn.cart, order_preview=turn.preview, order=turn.order,
-            requires_confirmation=turn.requires_confirmation, warnings=turn.warnings, next_actions=turn.next_actions,
-            tool_calls=gateway.trace, interpreter=turn.reader)
-        session.last_response = response
+            pending = session.pending
+            response = AgentResponse(
+                pending_confirmation=None if pending is None else {
+                    "stage": "second" if pending.stage == "await_reconfirm" else "first", "total": pending.total_paise / 100,
+                    "requires_second": pending.requires_reconfirmation},
+                session_id=session.id, request_id=request_id, message=turn.message, intent=turn.intent,
+                recommendations=turn.recommendations, cart=turn.cart, order_preview=turn.preview, order=turn.order,
+                requires_confirmation=turn.requires_confirmation, warnings=turn.warnings, next_actions=turn.next_actions,
+                tool_calls=gateway.trace, interpreter=turn.reader)
+            session.last_response = response  # saved with the state when the turn ends
         return response
 
     # ---------------------------------------------------------------- one turn

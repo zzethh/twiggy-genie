@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
 from app.agent.schemas import AgentRequest, AgentResponse
-from app.agent.state import SessionNotFound
+from app.agent.state import SessionBusy, SessionNotFound
 from app.agent.stream import stream_turn
 from app.errors import AppError
 from app.models import User
@@ -23,6 +23,8 @@ async def chat(body: AgentRequest, request: Request, user: User = Depends(limit_
         return await request.app.state.agent.handle(str(user.id), _token(request), body)
     except SessionNotFound:
         raise AppError("SESSION_NOT_FOUND", "No such conversation.", 404)
+    except SessionBusy:
+        raise AppError("SESSION_BUSY", "Your previous message is still being processed. Wait a moment and try again.", 409)
 
 
 @router.post("/chat/stream")

@@ -14,7 +14,11 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_timeout_seconds: float = 20.0
     agent_mcp_url: str = ""  # empty = call this app's /mcp in-process
-    agent_session_ttl_seconds: int = 1800
+    agent_session_ttl_seconds: int = 1800  # idle time before a conversation expires (sliding)
+    agent_session_store: str = "postgres"  # postgres (persistent, shared by instances) | memory (one process, tests)
+    agent_session_retention_seconds: int = 86400  # expired conversations are deleted this long after they expire
+    agent_session_lease_seconds: int = 180  # a turn holds its conversation this long at most; a crashed holder is overtaken after it
+    agent_session_wait_seconds: float = 25.0  # how long a second message waits for the first to finish before SESSION_BUSY
     agent_turn_timeout_seconds: float = 90.0  # how long a streamed request waits before telling the browser to check back
 
     # Process-local rate limits (one worker only). 0 disables a limit.

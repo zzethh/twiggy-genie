@@ -7,6 +7,7 @@ from typing import AsyncIterator
 
 from app.agent.orchestrator import AgentService
 from app.agent.schemas import AgentRequest
+from app.agent.state import SessionBusy
 from app.config import settings
 
 log = logging.getLogger("twiggy.agent.stream")
@@ -50,6 +51,9 @@ async def stream_turn(service: AgentService, owner: str, token: str, request: Ag
         try:
             response = await service.handle(owner, token, request, progress=progress, opened=opened, request_id=request_id)
             await queue.put(("result", {"request_id": request_id, "response": response.model_dump(mode="json")}))
+        except SessionBusy:
+            await queue.put(("error", {"request_id": request_id, "code": "SESSION_BUSY",
+                                       "message": "Your previous message is still being processed. Wait a moment and try again."}))
         except Exception:  # handle() already converts expected failures; this is the last-resort guard
             log.exception("stream turn crashed request=%s", request_id)
             await queue.put(("error", {"request_id": request_id, "code": "INTERNAL_ERROR",
