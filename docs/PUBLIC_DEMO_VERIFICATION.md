@@ -58,7 +58,7 @@ Fix (commit `fd98994` on `main`; CI run 51974192406 success; deployed and verifi
 Rollback target remains `f1626ab` (the live deploy before the failed attempt) / tag `v1.0.0-rc2`.
 
 ## Deployment of `fd98994` (2026-12-27)
-Owner reported the Render manual deploy of `main` HEAD `fd98994` as done (not independently visible to this tooling; the dashboard was not inspected). Evidence from the public URL afterwards:
+Render dashboard screenshot supplied by the owner: "Deploy succeeded | Live", source `fd98994`, "Manually deployed by you via Dashboard", 2026-12-26 10:02 PM IST (GMT+5:30), duration 49.9 s; its logs show `/health/ready` returning 200 in about 430 ms every 5 s. Evidence from the public URL afterwards:
 - `/health/live` 200, `/health/ready` 200 (about 0.8 s), `Strict-Transport-Security: max-age=31536000` present.
 - The served frontend bundle is `index-B8IoK6y8.js`, identical to the bundle built locally from `fd98994`, so the UI changes (order-card refresh, cold-start notice) are live.
 - `deploy/verify_public.py`: 14/14 (inside it `deploy/smoke.py`: 26/26), table above.
