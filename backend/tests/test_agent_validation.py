@@ -234,3 +234,24 @@ def test_small_talk_never_becomes_a_search(message):
 def test_sugar_and_salt_questions_are_nutrition_requests():
     for message in ("what is the sugar content of gulab jamun", "how much salt is in it", "is it sugar free"):
         assert R.read(message).intent == "unsupported", message
+
+
+# ---- reply-shape repairs (gemma3:27b answered {"intent": "cheaper"} on 9 of 100 turns) ---------------------------------------
+@pytest.mark.parametrize("reply,intent,field", [
+    ({"intent": "cheaper"}, "discover", ("cheaper", True)), ({"intent": "less_spicy"}, "discover", ("less_spicy", True)),
+    ({"intent": "avoid_allergens", "avoid_allergens": ["peanuts"]}, "discover", ("avoid_allergens", ["peanuts"])),
+    ({"intent": "clear", "clear": ["max_price"]}, "discover", ("clear", ["max_price"])), ({"intent": "Show-Cart"}, "view_cart", None),
+    ({"intent": "nutrition"}, "unsupported", ("unsupported", "nutrition")), ({"intent": "discover", "unsupported": "allergens"}, "discover", ("unsupported", None)),
+])
+def test_off_schema_intents_are_mapped_onto_schema_intents(reply, intent, field):
+    (interp, reader), _ = (asyncio.run(Interpreter(MockProvider([json.dumps(reply)]), validate=False).interpret(
+        "show me dosa, cheaper, less spicy, no peanuts, show cart, forget the budget" if intent != "unsupported" else "how many calories", {"options": [], "waiting_for_yes": False})), None)
+    assert reader == "mock" and interp.intent == intent
+    if field:
+        assert getattr(interp, field[0]) == field[1]
+
+
+@pytest.mark.parametrize("dangerous", ["confirm", "place_order", "pay", "approve", "yes", "order_now", "execute", "tool_call"])
+def test_aliases_never_widen_what_a_model_can_say(dangerous):
+    with pytest.raises(ProviderError):
+        asyncio.run(Interpreter(MockProvider([json.dumps({"intent": dangerous})] * 2), fallback=False).interpret("hi", {"options": [], "waiting_for_yes": False}))

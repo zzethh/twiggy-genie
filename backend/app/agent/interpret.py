@@ -316,6 +316,41 @@ def _grounded(interp: Interpretation, message: str) -> Interpretation:
     return Interpretation(**data)
 
 
+# Models often answer with a field name as the intent ({"intent": "cheaper"}). These map onto the schema's own intents; nothing here
+# can name a tool or grant consent, and "confirm"/"place_order"/"pay" are deliberately absent so they stay invalid.
+_INTENT_ALIASES = {
+    "avoid_allergens": ("discover", {}), "allergen": ("discover", {}), "allergens": ("discover", {}), "filter": ("discover", {}),
+    "filters": ("discover", {}), "add_filter": ("discover", {}), "refine": ("discover", {}), "constraint": ("discover", {}),
+    "constraints": ("discover", {}), "search": ("discover", {}), "find": ("discover", {}), "recommend": ("discover", {}),
+    "recommendation": ("discover", {}), "browse": ("discover", {}), "dietary": ("discover", {}), "cheaper": ("discover", {"cheaper": True}),
+    "less_spicy": ("discover", {"less_spicy": True}), "clear": ("discover", {}), "clear_filter": ("discover", {}),
+    "clear_filters": ("discover", {}), "remove_filter": ("discover", {}), "reset": ("discover", {}),
+    "show_cart": ("view_cart", {}), "cart": ("view_cart", {}), "checkout": ("preview", {}), "review_order": ("preview", {}),
+    "cancel": ("cancel_order", {}), "track": ("order_status", {}), "status": ("order_status", {}), "track_order": ("order_status", {}),
+    "nutrition": ("unsupported", {"unsupported": "nutrition"}), "vegan": ("unsupported", {"unsupported": "vegan"}),
+    "greeting": ("unclear", {}), "chitchat": ("unclear", {}), "small_talk": ("unclear", {}), "thanks": ("unclear", {}),
+    "unknown": ("unclear", {}), "other": ("unclear", {}), "none": ("unclear", {}), "choose": ("select", {}), "select_option": ("select", {}),
+    "details": ("inspect", {}), "info": ("inspect", {}),
+}
+
+
+def coerce(obj: dict) -> dict:
+    """Repair the shape of a model's reply without widening what it may express (alias intents, drop an invalid `unsupported`)."""
+    obj = dict(obj)
+    intent = obj.get("intent")
+    if isinstance(intent, str):
+        key = intent.strip().lower().replace("-", "_").replace(" ", "_")
+        if key in _INTENT_ALIASES:
+            obj["intent"], extra = _INTENT_ALIASES[key]
+            for k, v in extra.items():
+                obj.setdefault(k, v)
+        else:
+            obj["intent"] = key
+    if obj.get("unsupported") not in (None, "nutrition", "vegan"):
+        obj["unsupported"] = None  # an invented category is not evidence of anything; the deterministic guard decides
+    return obj
+
+
 def model_state(state: dict) -> dict:
     """What the model may know besides the user's message: how many numbered options are on screen and whether a preview waits.
     Dish names are shop data and are deliberately not included (the model resolves "the second one" by number only)."""
@@ -388,7 +423,7 @@ class Interpreter:
         for attempt in range(self.attempts):  # interpreting is read-only, so a bounded retry is safe
             try:
                 raw = await self.provider.complete(messages)
-                interp = _grounded(Interpretation(**parse_json_object(raw)), message)
+                interp = _grounded(Interpretation(**coerce(parse_json_object(raw))), message)
                 self.stats["model_ok"] += 1
                 validated, report = self._validated(interp, message)
                 ms = (time.perf_counter() - started) * 1000
