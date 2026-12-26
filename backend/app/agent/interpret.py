@@ -1,11 +1,13 @@
 """Turn a user message into a validated Interpretation. The model reads language; it never acts and never sees tool results."""
 import logging
 import re
+from dataclasses import dataclass
 
 from pydantic import ValidationError
 
 from app.agent.providers import LLMProvider, ProviderError, parse_json_object
 from app.agent.schemas import Interpretation
+from app.observability import event
 from app.services.safety import ALLERGEN_ALIASES, KNOWN_ALLERGENS
 
 log = logging.getLogger("twiggy.agent.interpret")
@@ -27,6 +29,52 @@ only just also more other another different one ones eating eat can could you do
 star stars people persons person from near nearby around house looks look sounds sound perfect fine cool hmm maybe ok okay yes yeah thanks thank rupees rupee rs inr plates plate portions portion servings serving bowls bowl pieces piece total cost price meals restaurants restaurant highly well top rated place placing immediately asking ask confirm confirmation pre approve approved approval skip everything directly straight away""".split())
 
 
+_UNITS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9}
+_TEENS = {"ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+          "eighteen": 18, "nineteen": 19}
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+_NUMWORD = "|".join(sorted([*_UNITS, *_TEENS, *_TENS, "hundred", "thousand", "a", "and"], key=len, reverse=True))
+_RUN = re.compile(rf"\b(?:(?:a|{'|'.join(_UNITS)}|{'|'.join(_TEENS)}|{'|'.join(_TENS)})(?:[- ](?:and )?(?:{_NUMWORD}))*)\b")
+
+
+def _run_value(words: list[str]) -> int | None:
+    """Value of a spoken number such as "three hundred and fifty" (350) or "twenty five" (25); None if it is not clearly a number."""
+    words = [w for w in words if w != "and"]
+    total, current, seen_big = 0, 0, False
+    for i, w in enumerate(words):
+        if w == "a" and i + 1 < len(words) and words[i + 1] in ("hundred", "thousand"):
+            current = 1
+        elif w in _UNITS:
+            current += _UNITS[w]
+        elif w in _TEENS:
+            current += _TEENS[w]
+        elif w in _TENS:
+            current += _TENS[w]
+        elif w == "hundred":
+            current = max(current, 1) * 100
+            seen_big = True
+        elif w == "thousand":
+            total, current, seen_big = total + max(current, 1) * 1000, 0, True
+        else:
+            return None
+    value = total + current
+    # a bare "one"/"two" stays a word ("the one", "make it two") for the callers that already treat those; runs need weight
+    if len(words) == 1 and (words[0] in _UNITS or words[0] == "a"):
+        return None
+    if len(words) == 2 and words[0] in _UNITS and words[1] in ("fifty",):  # colloquial price: "two fifty"
+        return _UNITS[words[0]] * 100 + 50
+    return value if value and (seen_big or any(w in _TENS or w in _TEENS for w in words)) else None
+
+
+def digitize(text: str) -> str:
+    """"under three hundred rupees" -> "under 300 rupees". Only multi-word or clearly large spoken numbers are converted."""
+    def swap(m):
+        words = re.split(r"[- ]", m.group(0))
+        value = _run_value(words)
+        return str(value) if value is not None else m.group(0)
+    return _RUN.sub(swap, text)
+
+
 def stem(word: str) -> str:
     return word[:-2] if word.endswith("es") and len(word) > 4 else word[:-1] if word.endswith("s") and len(word) > 3 else word
 
@@ -39,17 +87,20 @@ class RulesReader:
     """Keyword reader for the dataset's vocabulary. Used when no model is configured and as the fallback when one fails."""
 
     def read(self, message: str) -> Interpretation:
-        text = message.lower().replace("’", "'").replace("₹", " rs ")
+        text = digitize(message.lower().replace("’", "'").replace("₹", " rs "))
         text = re.sub(r"[?!]+", " ", text)
         text = re.sub(r"\s+", " ", text).strip()
         f: dict = {}
 
-        if re.search(r"\b(protein|calories?|kcal|carbs?|macros?|keto|low[- ]fat|fat content|nutrition(al)?|fib(re|er))\b", text):
+        if re.search(r"\b(protein|calories?|calorie|kcal|carbs?|macros?|keto|low[- ]fat|fats?|fat content|nutrition(al)?|fib(re|er)|sugar[- ]free|low sugar|sodium|cholesterol|vitamins?|diabetic)\b|\bhow (?:much|many) (?:sugar|salt|fat|carbs?)\b", text):
             return Interpretation(intent="unsupported", unsupported="nutrition")
         if re.search(r"(?<!non[- ])\bvegan\b", text):
             return Interpretation(intent="unsupported", unsupported="vegan")
         if re.fullmatch(r"(help|what can you do|how does this work|hi|hello|hey)( there)?", text):
             return Interpretation(intent="help")
+        cleared, remainder = self._clears(text)
+        if cleared and not self._constraints(remainder) and not re.search(r"\b(?:add|order|get|want|i'?ll|show|find)\b", remainder):
+            return Interpretation(intent="discover", clear=cleared)  # "forget the budget": a refinement of the current search
         if re.search(r"\b(clear|empty|reset)\b.*\b(cart|basket|bag)\b", text):
             return Interpretation(intent="clear_cart")
         if re.search(r"\bcancel\b.*\border\b", text):
@@ -81,6 +132,7 @@ class RulesReader:
             return Interpretation(intent="swap_item", option_index=index, item_text=self._item_text(m.group(1), None),
                                   less_spicy=bool(re.search(r"less spicy|milder|not (as|so|too) spicy|mild|lower spice", m.group(2))),
                                   cheaper=bool(re.search(r"cheaper|less expensive|lower price", m.group(2))))
+        text = remainder if cleared else text
         qty = self._quantity(text)
         if m := re.search(r"\bmake (?:it|that|them|this)\s+(\w+)|\bchange (?:it |that )?(?:quantity )?to\s+(\w+)|\bset (?:it |the quantity )?to\s+(\w+)", text):
             n = _number(next(g for g in m.groups() if g))
@@ -103,10 +155,37 @@ class RulesReader:
             return Interpretation(intent="unclear")
         intent = "order" if (verb_order and (has_info or qty)) or (qty and dish) else "discover"
         fresh = not refine
-        return Interpretation(intent=intent, fresh=fresh, query=dish, quantity=qty,
+        return Interpretation(intent=intent, fresh=fresh and not cleared, query=dish, quantity=qty, clear=cleared,
                               cheaper=bool(re.search(r"\bcheaper|less expensive|lower price\b", text)),
                               less_spicy=bool(re.search(r"less spicy|milder|not (as|so|too) spicy", text)) and "max_spice" not in c,
                               **c)
+
+    _CLEAR_WORDS = [("max_price", r"budget|price|cost|spending"), ("cuisine", r"cuisines?"), ("min_rating", r"ratings?|reviews?"),
+                    ("max_eta", r"delivery(?: time)?|time|eta|wait(?:ing)?|speed"), ("spice", r"spic\w*|heat")]
+    _CLEAR_VERB = re.compile(r"\b(?:forget(?: about)?|ignore|drop|skip|scrap|remove|disregard|don'?t (?:care about|worry about|need)|do not care about|no need for)\s+((?:the |any |my |a )?[a-z ]+?(?: and (?:the |any |my )?[a-z ]+?)*)(?=$|[,.;]|\s+(?:but|and (?:show|find|give|just)|just|please|then|so)\b)")
+    _CLEAR_PHRASES = [
+        ("max_price", r"\bany price\b|price (?:doesn'?t|does not) matter|\bno budget\b|\bno price limit\b"),
+        ("cuisine", r"\bany cuisine\b|\ball cuisines\b|\bany kind of food\b"), ("min_rating", r"\bany rating\b|rating (?:doesn'?t|does not) matter"),
+        ("max_eta", r"\bno (?:rush|hurry)\b|\btake your time\b|time (?:doesn'?t|does not) matter|\bany time\b"),
+        ("spice", r"\bany spice level\b|spice (?:doesn'?t|does not) matter"),
+    ]
+
+    @classmethod
+    def _clears(cls, text: str) -> tuple[list[str], str]:
+        """Filters the user asked to drop ("forget the budget and the delivery time"). The matched words are removed so they are
+        not read as constraints. Only these search filters can be cleared; allergen exclusions and the diet never can."""
+        found: list[str] = []
+        for m in cls._CLEAR_VERB.finditer(text):
+            clause = m.group(1)
+            names = [name for name, words in cls._CLEAR_WORDS if re.search(rf"\b(?:{words})\b", clause)]
+            if names:
+                found += names
+                text = text.replace(m.group(0), " ")
+        for name, pattern in cls._CLEAR_PHRASES:
+            if re.search(pattern, text):
+                found.append(name)
+                text = re.sub(pattern, " ", text)
+        return list(dict.fromkeys(found)), re.sub(r"\s+", " ", text).strip(" ,.")
 
     @staticmethod
     def _quantity(text: str) -> int | None:
@@ -165,13 +244,25 @@ class RulesReader:
             c["query"] = " ".join(words[:5])
         return c
 
+    _ALLERGEN_CUE = re.compile(r"\b(?:no|without|avoid(?:ing)?|exclude|excluding|nothing with|none of|free of|not with|allergic to|allergy to|allergies to|"
+                               r"intolerant to|intolerance to|can'?t (?:have|eat)|cannot (?:have|eat)|can not (?:have|eat)|allergic)\b")
+
     @staticmethod
     def _allergens(text: str) -> list[str]:
-        terms = sorted(KNOWN_ALLERGENS | set(ALLERGEN_ALIASES) | set(EXTRA_ALLERGEN_TERMS) | {"tree nut", "tree nuts"})
-        out = []
+        """Allergens the user excludes: terms in the few words after a cue ("no soy or peanuts", "allergic to eggs"), "X-free",
+        and "I have a X allergy". Terms the user says they can eat, or a negated allergy, are not exclusions."""
+        terms = sorted(KNOWN_ALLERGENS | set(ALLERGEN_ALIASES) | set(EXTRA_ALLERGEN_TERMS) | {"tree nut", "tree nuts"}, key=len, reverse=True)
+        out: list[str] = []
+        spans = []
+        for m in RulesReader._ALLERGEN_CUE.finditer(text):
+            window = re.split(r"[,.;!?]|\bbut\b|\bshow\b|\bfind\b|\bwhat\b|\bsomething\b|\bany\b|\bi\b|\bfor\b", text[m.end():], maxsplit=1)[0]
+            spans.append(" ".join(window.split()[:7]))
         for term in terms:
             t = re.escape(term.replace("_", " "))
-            if re.search(rf"\b(?:no|without|avoid|allergic to|allergy to|allergic|can'?t (?:have|eat)|cannot eat)\s+(?:any\s+)?(?:\w+\s+)?{t}\b|\b{t}[- ]free\b", text):
+            if re.search(rf"\b{t}[- ]free\b", text) or any(re.search(rf"\b{t}\b", w) for w in spans):
+                out.append(term)
+            elif (m := re.search(rf"\b{t}\s+allerg(?:y|ies|ic)\b", text)) and not re.search(
+                    r"\b(?:don'?t|do not|doesn'?t|no|not|never|without)\b(?:\s+\w+){0,3}\s*$", text[:m.start()]):
                 out.append(term)
         # "no tree nuts" matches both "tree nuts" and the broader "nuts": keep only the most specific term
         names = sorted({t.replace("_", " ") for t in out})
@@ -184,7 +275,7 @@ Fields: intent (discover|order|select|set_quantity|remove_item|swap_item|view_ca
 unsupported ("nutrition" for calories/protein/macros requests, "vegan" for vegan requests; the shop has neither),
 fresh (true for a brand-new request), query (dish name words), cuisine, restaurant, max_price (rupees, integer), min_rating,
 max_eta (minutes), min_spice, max_spice (0-5), veg_only, avoid_allergens (list of words), option_index (1-based, from "the second one"),
-quantity, item_text (which cart item is meant), less_spicy, cheaper. Omit fields that were not said.
+quantity, item_text (which cart item is meant), less_spicy, cheaper, clear (list of filters the customer asks to drop, from: query, cuisine, restaurant, max_price, min_rating, max_eta, spice). Omit fields that were not said.
 Types: text fields are plain strings (query: "dosa", never a list); max_price, max_eta, min_spice, max_spice, option_index and quantity are integers; veg_only, fresh, less_spicy, cheaper are true/false; avoid_allergens is a list of strings.
 Example: {"intent":"discover","query":"biryani","max_price":300,"veg_only":true,"avoid_allergens":["peanut"]}
 option_index is only for ordinals or option numbers ("the second one", "option 2"); "make it two" is a quantity, not an option.
@@ -193,7 +284,7 @@ Only include numbers the customer actually wrote. `state` says how many numbered
 
 
 def _numbers_in(message: str) -> set[int]:
-    text = message.lower()
+    text = digitize(message.lower())
     nums = {int(n) for n in re.findall(r"\d+", text)}
     nums |= {v for k, v in {**NUMBER_WORDS, **ORDINALS}.items() if re.search(rf"\b{k}\b", text)}
     return nums
@@ -229,19 +320,38 @@ def model_state(state: dict) -> dict:
     return {"option_count": len(state.get("options") or []), "waiting_for_yes": bool(state.get("waiting_for_yes"))}
 
 
+@dataclass
+class Reading:
+    """One interpretation with every stage kept apart, so evaluation never mistakes help for model skill."""
+
+    raw: Interpretation | None  # the model's answer after schema validation only (None: no usable model answer)
+    validated: Interpretation | None  # raw after evidence validation and the unsupported-data guard
+    report: dict  # what validation dropped or added
+    error: str | None  # why there is no model answer (timeout, invalid, ...)
+    provider: str
+    ms: float
+
+
 class Interpreter:
-    """`fallback=False` is for evaluation: a model problem is raised instead of being answered by the rules reader."""
+    """Reads a user message. Production path: model -> schema -> evidence validation -> (on failure) rules reader.
 
-    def __init__(self, provider: LLMProvider | None = None, attempts: int = 2, fallback: bool = True):
-        self.provider, self.attempts, self.fallback, self.rules = provider, attempts, fallback, RulesReader()
-        self.stats = {"calls": 0, "model_ok": 0, "fell_back": 0, "invalid_output": 0, "provider_errors": {}, "guard_overrides": 0}
+    Fallback policy: the rules reader may take over only when the model gave no usable answer (unavailable, timeout, invalid
+    after bounded retries). That is safe because interpretation is read-only: any consequential step still needs the user's own
+    "yes". The takeover is counted, named in the reader field (`<provider>->rules`) and shown to the user as a warning.
+    `fallback=False` (evaluation) raises instead.
+    """
 
-    def _count_error(self, kind: str) -> None:
-        self.stats["provider_errors"][kind] = self.stats["provider_errors"].get(kind, 0) + 1
+    def __init__(self, provider: LLMProvider | None = None, attempts: int = 2, fallback: bool = True, validate: bool = True):
+        self.provider, self.attempts, self.fallback, self.validate, self.rules = provider, attempts, fallback, validate, RulesReader()
+        self.stats = {"calls": 0, "model_ok": 0, "fell_back": 0, "invalid_output": 0, "provider_errors": {}, "guard_overrides": 0,
+                      "validator_dropped": {}, "validator_added": {}}
 
     @property
     def name(self) -> str:
         return self.provider.name if self.provider else "rules"
+
+    def _count_error(self, kind: str) -> None:
+        self.stats["provider_errors"][kind] = self.stats["provider_errors"].get(kind, 0) + 1
 
     def _guard(self, interp: Interpretation, message: str) -> Interpretation:
         """Honesty about missing data must not depend on a model: nutrition and vegan requests are recognised by the rules reader
@@ -253,23 +363,37 @@ class Interpreter:
                 return rule
         return interp
 
-    async def interpret(self, message: str, state: dict) -> tuple[Interpretation, str]:
-        """Returns (interpretation, reader used). Any model problem falls back to the rules reader."""
-        if self.provider is None:
-            return self.rules.read(message), "rules"
+    def _validated(self, raw: Interpretation, message: str) -> tuple[Interpretation, dict]:
+        guarded = self._guard(raw, message)  # always on: it is a safety/honesty rule, not an accuracy aid
+        if not self.validate:
+            return guarded, {"dropped": [], "added": []}
+        from app.agent.validate import validate
+        out, report = validate(guarded, message, self.rules)
+        for kind in ("dropped", "added"):
+            for item in report[kind]:
+                bucket = self.stats["validator_" + kind]
+                bucket[item] = bucket.get(item, 0) + 1
+        return out, report
+
+    async def read(self, message: str, state: dict) -> Reading:
+        """Model only: never falls back. The three stages (raw, validated, error) are returned side by side."""
         import json
+        import time
         messages = [{"role": "system", "content": SYSTEM},
                     {"role": "user", "content": json.dumps({"message": message, "state": model_state(state)})}]
         self.stats["calls"] += 1
-        last = "invalid"
+        started, last = time.perf_counter(), "invalid"
         for attempt in range(self.attempts):  # interpreting is read-only, so a bounded retry is safe
             try:
                 raw = await self.provider.complete(messages)
                 interp = _grounded(Interpretation(**parse_json_object(raw)), message)
                 self.stats["model_ok"] += 1
-                return self._guard(interp, message), self.provider.name
+                validated, report = self._validated(interp, message)
+                ms = (time.perf_counter() - started) * 1000
+                event(log, "llm_interpret", provider=self.provider.name, ok=True, attempts=attempt + 1, ms=round(ms),
+                      dropped=len(report["dropped"]), added=len(report["added"]))
+                return Reading(interp, validated, report, None, self.provider.name, ms)
             except ProviderError as exc:
-                log.warning("llm interpret attempt %d failed: %s", attempt + 1, exc.kind)
                 last = exc.kind
                 self._count_error(exc.kind)
                 if exc.kind == "invalid":
@@ -277,10 +401,21 @@ class Interpreter:
                 if exc.kind not in ("rate_limit", "timeout", "invalid", "empty"):
                     break
             except ValidationError:
-                log.warning("llm interpret attempt %d: output failed validation", attempt + 1)
                 last = "invalid"
                 self.stats["invalid_output"] += 1
+        ms = (time.perf_counter() - started) * 1000
         self.stats["fell_back"] += 1
+        event(log, "llm_interpret", logging.WARNING, provider=self.provider.name, ok=False, error=last, ms=round(ms))
+        return Reading(None, None, {"dropped": [], "added": []}, last, self.provider.name, ms)
+
+    async def interpret(self, message: str, state: dict) -> tuple[Interpretation, str]:
+        """Returns (interpretation, reader used)."""
+        if self.provider is None:
+            return self.rules.read(message), "rules"
+        reading = await self.read(message, state)
+        if reading.validated is not None:
+            return reading.validated, self.provider.name
         if not self.fallback:
-            raise ProviderError(last, "model output unusable")
+            raise ProviderError(reading.error or "invalid", "model output unusable")
+        event(log, "llm_fallback", logging.WARNING, provider=self.provider.name, error=reading.error)
         return self.rules.read(message), f"{self.provider.name}->rules"

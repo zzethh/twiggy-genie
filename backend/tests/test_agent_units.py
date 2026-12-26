@@ -151,3 +151,15 @@ def test_bare_ordinals_select_an_option_and_remove_allergen_is_an_exclusion():
     assert i.intent == "discover" and i.avoid_allergens == ["peanuts"]
     i = r.read("remove the lemon rice")
     assert i.intent == "remove_item" and i.item_text == "lemon rice"  # cart edits are unchanged
+
+
+def test_spoken_numbers_become_digits_only_when_clearly_numbers():
+    from app.agent.interpret import RulesReader, _grounded, digitize
+    from app.agent.schemas import Interpretation
+    for spoken, digits in [("under three hundred rupees", "under 300 rupees"), ("two fifty max", "250 max"), ("twenty five minutes", "25 minutes"),
+                           ("a hundred and fifty", "150"), ("twelve hundred", "1200"), ("budget is one fifty", "budget is 150")]:
+        assert digitize(spoken) == digits
+    for untouched in ("get me one biryani", "make it two", "the first one", "two plates of vada pav", "a dozen idli"):
+        assert digitize(untouched) == untouched
+    assert RulesReader().read("something vegetarian and under three hundred rupees").max_price == 300
+    assert _grounded(Interpretation(intent="discover", max_price=300), "under three hundred rupees").max_price == 300  # no longer dropped

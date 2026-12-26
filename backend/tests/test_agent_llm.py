@@ -27,7 +27,7 @@ def rules_via_model(messages):
 
 # ---- Interpreter vs. model behaviour -------------------------------------------------------------
 def test_valid_model_output_is_used():
-    interp, reader = interpret(MockProvider(['{"intent":"discover","cuisine":"Chinese","veg_only":true}']), "gimme some noms")
+    interp, reader = interpret(MockProvider(['{"intent":"discover","cuisine":"Chinese","veg_only":true}']), "gimme some veg chinese noms")
     assert reader == "mock" and interp.intent == "discover" and interp.cuisine == "Chinese" and interp.veg_only
 
 

@@ -10,6 +10,7 @@ from app.config import Settings
 
 
 def run(provider, message="show me vegetarian meals", state=None, **kw):
+    kw.setdefault("validate", False)  # these tests are about schema handling; evidence validation has its own file
     interp = Interpreter(provider, **kw)
     return asyncio.run(interp.interpret(message, state or {"options": [], "waiting_for_yes": False})), interp
 

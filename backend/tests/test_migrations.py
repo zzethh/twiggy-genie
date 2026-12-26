@@ -109,7 +109,13 @@ def test_the_app_starts_in_production_mode_on_a_migrated_database(blank_db, monk
             async def run():
                 yield
 
+    class FakeBackend:  # the lifespan closes the shared MCP backend client on exit; the real one must stay open for other tests
+        @staticmethod
+        async def aclose():
+            pass
+
     monkeypatch.setattr(main, "mcp", FakeMcp)
+    monkeypatch.setattr(main, "mcp_backend", FakeBackend)
 
     async def start():
         async with main.lifespan(main.app):

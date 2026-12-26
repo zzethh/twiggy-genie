@@ -111,6 +111,8 @@ class AgentService:
                            "to review your cart.", "unclear")
 
         interp, t.reader = await self.interpreter.interpret(message, self._summary(s))
+        if "->" in t.reader:  # honest feedback when the language model failed and simpler matching took over
+            t.warnings.append("My language model isn't responding, so I'm using simpler matching. Please check that the filters below are what you meant.")
         t.intent = interp.intent
         if interp.intent == "unclear" and s.pending is not None:
             return t.reply(f"I haven't placed anything yet and I'm still waiting on your answer about the "
@@ -143,6 +145,13 @@ class AgentService:
         old = Constraints() if i.fresh else s.constraints.model_copy()
         if i.fresh:  # a new request keeps what the user said about themselves, drops what they searched for
             old.veg_only, old.avoid_allergens = s.constraints.veg_only, list(s.constraints.avoid_allergens)
+        for name in i.clear:  # "forget the budget": cleared first, so a new value in the same message still applies
+            if name == "max_price":
+                old.max_price_paise = None
+            elif name == "spice":
+                old.min_spice = old.max_spice = None
+            else:
+                setattr(old, name, None)
         if i.query is not None:
             old.query = i.query
         for field in ("cuisine", "restaurant", "min_rating", "max_eta", "min_spice", "max_spice"):

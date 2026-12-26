@@ -30,6 +30,8 @@ class Interpretation(BaseModel):
     item_text: str | None = Field(default=None, max_length=80)
     less_spicy: bool = False
     cheaper: bool = False
+    clear: list[Literal["query", "cuisine", "restaurant", "max_price", "min_rating", "max_eta", "spice"]] = Field(
+        default_factory=list, max_length=7, description="Search filters the user asked to drop. Allergen exclusions can never be cleared by chat.")
     unsupported: Literal["nutrition", "vegan"] | None = Field(default=None, description="Asked for something the data does not have")
 
     @field_validator("query", "cuisine", "restaurant", "item_text", mode="before")
@@ -39,6 +41,12 @@ class Interpretation(BaseModel):
         if isinstance(v, list) and v and all(isinstance(x, str) for x in v) and len(v) <= 5:
             return " ".join(v)
         return v
+
+    @field_validator("clear", mode="before")
+    @classmethod
+    def _clear(cls, v):
+        allowed = {"query", "cuisine", "restaurant", "max_price", "min_rating", "max_eta", "spice"}
+        return [x for x in (v or []) if isinstance(x, str) and x in allowed][:7] if isinstance(v, list) else []
 
     @field_validator("avoid_allergens", mode="before")
     @classmethod
