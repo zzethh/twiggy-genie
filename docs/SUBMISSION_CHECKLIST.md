@@ -2,13 +2,13 @@
 
 Status words: **Publicly verified** (run against the live URL from outside) / **Tested** (automated test or CI run) / **Implemented** (code exists, not separately tested) / **Not run** / **Blocked** / **Not implemented**.
 
-Live URL: **NOT YET DEPLOYED (Blocked: needs the owner's hosting accounts, see docs/PUBLIC_DEPLOY.md).** Every "Publicly verified" cell below is therefore currently empty.
+Live URL: **https://twiggy-genie-wdco.onrender.com** (Render free web service + Neon free Postgres; Hugging Face Docker Spaces need PRO, so they were not used). Deployed commit `f1626ab`. Automated public verification: 14/14 checks and the after-restart persistence check (9/9), see `docs/PUBLIC_DEMO_VERIFICATION.md`. Manual incognito verification by the owner (screenshots) is recorded separately in that file. Known caveats: free-tier cold start (about 1 minute after idle, mitigated by a 10-minute keepalive that has not yet been observed running), repo creation time vs the brief's unlock time still to be confirmed by the owner, preference memory (G2), pushed order tracking in chat (G3) and bonus features are not implemented.
 
 ## Contract
 | Requirement | Status | Evidence |
 |---|---|---|
-| `POST /api/eval/token` with `{diet, allergens, city, budget}` returns `{token}`, usable as MCP bearer | Tested | pytest `test_auth.py`, `test_mcp_auth.py`; CI `docker` and `postgres-service` smoke runs. **Off by default** (`EVAL_TOKEN_ENABLED`); the public deployment image sets it **true**. Publicly verified: pending |
-| MCP endpoint `/mcp`, Streamable HTTP, bearer per user | Tested | `test_mcp_*.py` with a real MCP client; CI smoke. Publicly verified: pending (`deploy/verify_public.py`) |
+| `POST /api/eval/token` with `{diet, allergens, city, budget}` returns `{token}`, usable as MCP bearer | Tested | pytest `test_auth.py`, `test_mcp_auth.py`; CI `docker` and `postgres-service` smoke runs. **Off by default** (`EVAL_TOKEN_ENABLED`); the public deployment image sets it **true**. Publicly verified: yes, 2026-12-26 |
+| MCP endpoint `/mcp`, Streamable HTTP, bearer per user | Tested | `test_mcp_*.py` with a real MCP client; CI smoke. Publicly verified: yes, 2026-12-26 (`deploy/verify_public.py`, real MCP client, eight tools, full order flow) |
 | Eight tools with exact names, typed input/output schemas | Tested | `test_mcp_protocol.py`, `test_mcp_tools.py` |
 | `place_order` never succeeds without a valid unexpired confirmation id from `preview_order` | Tested | `test_mcp_orders.py`, `test_mcp_safety.py`, `adversarial_v1/v2` |
 | README explains how to get a test token | Implemented | README "Authentication" |

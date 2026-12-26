@@ -1,13 +1,13 @@
 # Public demo verification
 
 URL: https://twiggy-genie-wdco.onrender.com
-Run: 2026-12-26 14:30 UTC by `deploy/verify_public.py` from an external machine (fresh HTTP clients, no cookies, no tunnel).
+Run: 2026-12-26 15:14 UTC by `deploy/verify_public.py` from an external machine (fresh HTTP clients, no cookies, no tunnel).
 
-Result: **FAILURES - see below** (13/14)
+Result: **ALL CHECKS PASSED** (14/14)
 
 | Check | Result | Detail |
 |---|---|---|
-| deploy/smoke.py (frontend, auth, API, agent, SSE, MCP, order, persistence of state) | FAIL | 25/26 checks passed; FAILED: HSTS over HTTPS |
+| deploy/smoke.py (frontend, auth, API, agent, SSE, MCP, order, persistence of state) | PASS |  |
 | POST /api/eval/token with the brief's profile returns {token} | PASS |  |
 | MCP (real client over HTTPS): exactly the eight tools | PASS |  |
 | MCP tools have typed input and output schemas | PASS |  |
@@ -22,9 +22,15 @@ Result: **FAILURES - see below** (13/14)
 | MCP track_order | PASS |  |
 | readiness (database reachable, schema current) | PASS |  |
 
-Note on the one failure: HSTS is not sent by the public deployment. TLS is terminated by Render's edge, which does not add `Strict-Transport-Security`; the Caddy compose profile does (verified in CI). It is a hardening header, not a functional defect, and is accepted for the demo.
-
 Manual checks (browser, incognito) are recorded in docs/SUBMISSION_CHECKLIST.md once done.
 
-## Persistence across a restart: NOT YET VERIFIED
-An earlier version of this file claimed persistence across a redeploy. That was wrong: Render's dashboard showed the live deploy was still `909e5db` (no deploy had happened for the later documentation-only pushes), so that check ran against a service that had not restarted. It only shows that data written earlier was readable later. A real restart check (`deploy/smoke.py --after-restart` after a manual redeploy) is pending.
+## Deployed commit
+`f1626ab`, deployed by a manual deploy from the Render dashboard (event "Manually deployed by you via Dashboard", 2026-12-26 20:40 IST; seen in a screenshot supplied by the owner). Earlier live commit was `909e5db`. Documentation-only commits after `f1626ab` do not change the running code.
+
+## Persistence across a restart (automated)
+`deploy/smoke.py` was run against the public URL before that deploy (order and token created, saved locally) and again with `--after-restart` after the new build went live (detected by the new HSTS header appearing): `9/9 checks passed`, including `order survived the restart` and `order readable after restart`. Data is in Neon, not in the service. Not tested: a Neon scale-to-zero resume (it resumes on first query), and behaviour after Render's idle spin-down (the keepalive workflow pings every 10 minutes; not yet observed running).
+
+## Manual verification (owner, incognito browser, 2026-12-26)
+From screenshots supplied by the owner of the live site: browse restaurants in Bengaluru, restaurant menu, add to cart, live cart panel next to the chat, "checkout" produced a review card with explicit "Yes, place this order", "yes" placed ORD-33EE45C9 and emptied the cart, "where is my order" returned the status, the Orders page showed progress bars and a Cancel button, and an earlier order (ORD-CD201D8B) had advanced to Delivered.
+Not confirmed by this manual run: which diet/allergen profile was used (so the allergen filter is covered only by the automated MCP trap above), the SSE stream (covered by the automated smoke test), voice and Hinglish (not implemented).
+Minor observation: the order card already shown in the chat keeps its old "Order placed" label after the status moves on; the live status is correct on the Orders page and when asked.
