@@ -140,6 +140,14 @@ def test_security_headers_and_request_ids():
     assert "content-security-policy" not in c.get("/docs").headers  # Swagger UI loads its assets from a CDN
 
 
+def test_hsts_only_when_the_request_came_over_https():
+    c = TestClient(app)
+    assert "strict-transport-security" not in c.get("/api/cities").headers
+    assert c.get("/api/cities", headers={"X-Forwarded-Proto": "https"}).headers["strict-transport-security"] == "max-age=31536000"
+    assert "strict-transport-security" not in c.get("/api/cities", headers={"X-Forwarded-Proto": "http"}).headers
+    assert TestClient(app, base_url="https://testserver").get("/api/cities").headers["strict-transport-security"].startswith("max-age=")
+
+
 def test_cors_allows_only_listed_origins_and_never_credentials():
     c = TestClient(app)
     ok = c.get("/api/cities", headers={"Origin": "http://localhost:5173"})

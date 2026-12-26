@@ -41,6 +41,6 @@ README.md Implemented. ARCHITECTURE.md with architecture diagram, data model (ER
 No secret patterns in the working tree or in any commit (regex scan of full history, `detect-secrets`); `.env` is git-ignored. Re-run before submitting: `git grep -nE 'AKIA|sk-[A-Za-z0-9]{32}|BEGIN (RSA|EC) PRIVATE KEY|ghp_' $(git rev-list --all)`.
 
 ## Submission description (three lines, under 600 characters)
-Twiggy Genie: food ordering over MCP. FastAPI + PostgreSQL commerce API, a bearer-authenticated remote MCP server (8 tools) and a React chat agent that share one set of tools.
-Safety lives in code: allergen/diet checks, a server-issued confirmation id bound to user, cart version and price, second confirmation above budget or ₹2,000, and no retry of uncertain placements; the LLM only reads the user's message.
-Reproducible evals (40 intents, frozen held-out and adversarial sets, local Gemma/Qwen compared with a rules baseline), CI-verified Docker deployment, public live demo (URL: see README).
+Twiggy Genie: food ordering over MCP. FastAPI + PostgreSQL commerce API, a bearer-authenticated remote MCP server (8 tools) and a React chat agent sharing the same tools.
+Safety is in code, not the LLM: allergen/diet checks, a server-issued confirmation id bound to user, cart and price, a second confirmation above budget or Rs 2,000, no retried placements.
+Frozen evals (Gemma/Qwen vs rules baseline), CI-verified Docker. Live demo: https://twiggy-genie-wdco.onrender.com (free tier, first load ~1 min).

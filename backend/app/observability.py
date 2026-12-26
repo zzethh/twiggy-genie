@@ -103,6 +103,7 @@ class ObservabilityMiddleware:
         request_id_var.set(rid)
         started, status = time.perf_counter(), 0
         path = scope["path"]
+        https = scope.get("scheme") == "https" or dict(scope["headers"]).get(b"x-forwarded-proto", b"").split(b",")[0].strip() == b"https"
 
         async def wrapped(message: Message) -> None:
             nonlocal status
@@ -115,6 +116,8 @@ class ObservabilityMiddleware:
                     headers += [(k, v) for k, v in SECURITY_HEADERS if k not in have]
                     if not path.startswith(_DOCS) and b"content-security-policy" not in have:
                         headers.append((b"content-security-policy", CSP.encode()))
+                    if https and b"strict-transport-security" not in have:  # TLS ends at the platform edge (e.g. Render); browsers ignore this over http
+                        headers.append((b"strict-transport-security", b"max-age=31536000"))
                     if path.startswith("/api") and b"cache-control" not in have:
                         headers.append((b"cache-control", b"no-store"))
                 message = {**message, "headers": headers}

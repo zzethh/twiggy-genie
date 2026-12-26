@@ -26,5 +26,5 @@ Note on the one failure: HSTS is not sent by the public deployment. TLS is termi
 
 Manual checks (browser, incognito) are recorded in docs/SUBMISSION_CHECKLIST.md once done.
 
-## Persistence across a redeploy
-After pushing `cf58011` (Render autoDeploy rebuilds and restarts the service), `deploy/smoke.py --after-restart` was run against the public URL: the order and token created in the first run were still readable (`order survived the restart`, `order readable after restart` pass; only HSTS failed, see above). Caveat: I could not see Render's dashboard, so that the redeploy had finished before the check is inferred from the timing (about 6.5 minutes after the push), not confirmed. The data lives in Neon, not in the service.
+## Persistence across a restart: NOT YET VERIFIED
+An earlier version of this file claimed persistence across a redeploy. That was wrong: Render's dashboard showed the live deploy was still `909e5db` (no deploy had happened for the later documentation-only pushes), so that check ran against a service that had not restarted. It only shows that data written earlier was readable later. A real restart check (`deploy/smoke.py --after-restart` after a manual redeploy) is pending.
