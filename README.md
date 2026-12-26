@@ -22,11 +22,11 @@ Prerequisites: Python 3.10+, [uv](https://github.com/astral-sh/uv) (or pip). No 
 ```bash
 uv venv .venv --python 3.10
 uv pip install --python .venv/bin/python -r backend/requirements-dev.txt
-cp .env.example .env        # optional; defaults work
+cp .env.example .env        # optional; defaults work (set EVAL_TOKEN_ENABLED=true if you want the UI's Quick demo)
 
 cd backend
 ../.venv/bin/python -m app.seed                            # create tables + load the dataset (safe to re-run)
-../.venv/bin/python -m uvicorn app.main:app --port 8000    # API docs at http://localhost:8000/docs
+../.venv/bin/python -m uvicorn app.main:app --port 8000    # API docs at http://localhost:8000/docs (development mode creates tables itself)
 ../.venv/bin/python -m pytest -q                           # full test suite
 ```
 
@@ -168,7 +168,7 @@ LLM_TIMEOUT_SECONDS=20
 
 Free-tier quotas, model names and terms change; check your provider. The `mock` provider exists for tests only and cannot be selected through configuration.
 
-**What was and was not verified.** All 165 agent tests run offline against the real MCP server, backend and Postgres; the model path is exercised with a scripted test double and the OpenAI-compatible/Ollama providers with a mocked HTTP transport. **No real LLM has been called** (no key was available), so model-quality behaviour is untested; the rule-based reader is what ran in every end-to-end conversation. Sessions are in memory (one process, 30-minute expiry): a restart loses conversations, never orders.
+**What was and was not verified.** All 165 agent tests run offline against the real MCP server, backend and Postgres; the model path is exercised with a scripted test double and the OpenAI-compatible/Ollama providers with a mocked HTTP transport. (Phase 3 text; real models were run in Phases 5 and 6, see EVALUATION.md.) (Phase 3 text; since Phase 6 conversations are stored in PostgreSQL and survive restarts, see ARCHITECTURE.md.)
 
 ```bash
 cd backend && ../.venv/bin/python -m pytest -q tests/test_agent_*.py
@@ -176,7 +176,7 @@ cd backend && ../.venv/bin/python -m pytest -q tests/test_agent_*.py
 
 ## Web UI
 
-React + TypeScript + Vite + Tailwind + TanStack Query, in `frontend/`. Sign in (or create an account, or use the **Quick demo** tab, which uses the dev token endpoint), browse restaurants with filters, open a menu (unsafe dishes are marked and cannot be added; unknown allergen data is shown as unknown), manage the cart, and talk to Genie. Genie replies stream progress ("Checking restaurants...") and render recommendation cards, the order preview, a separate second-confirmation card and a collapsible "what I checked" trace. The confirmation buttons just send "yes" or "no" to the agent; the UI never places an order itself. The bearer token lives in JavaScript memory only, so reloading the page signs you out.
+React + TypeScript + Vite + Tailwind + TanStack Query, in `frontend/`. Sign in (or create an account, or use the **Quick demo** tab, which needs `EVAL_TOKEN_ENABLED=true` and is hidden otherwise), browse restaurants with filters, open a menu (unsafe dishes are marked and cannot be added; unknown allergen data is shown as unknown), manage the cart, and talk to Genie. Genie replies stream progress ("Checking restaurants...") and render recommendation cards, the order preview, a separate second-confirmation card and a collapsible "what I checked" trace. The confirmation buttons just send "yes" or "no" to the agent; the UI never places an order itself. The bearer token lives in JavaScript memory only, so reloading the page signs you out.
 
 ```bash
 # development: backend on :8000, UI on :5173 with /api proxied
@@ -193,7 +193,7 @@ cd backend && ../.venv/bin/python -m pytest -q            # 365 backend tests
 .venv/bin/python evals/runner.py                          # evaluation, see evals/README.md
 ```
 
-Streaming endpoint: `POST /api/agent/chat/stream` (events `accepted`, `status`, `result`, `done`, `error`; contract in ARCHITECTURE.md). `POST /api/agent/chat` is unchanged. `GET /api/agent/sessions/{id}/latest` returns a conversation's newest reply so a dropped stream can be recovered without resending anything. Limits (per process, one worker): 30 agent requests per user per minute, 10 signups or logins per client address per minute; both configurable, 429 with `retry_after_seconds`.
+Streaming endpoint: `POST /api/agent/chat/stream` (events `accepted`, `status`, `result`, `done`, `error`; contract in ARCHITECTURE.md). `POST /api/agent/chat` is unchanged. `GET /api/agent/sessions/{id}/latest` returns a conversation's newest reply so a dropped stream can be recovered without resending anything. Limits (per process, one worker): 30 agent requests per user per minute, 10 signups or logins and 30 demo tokens per client address per minute; configurable, 429 with `retry_after_seconds`. Behind a reverse proxy the client address is read from `X-Forwarded-For` only for addresses in `TRUSTED_PROXIES` (see docs/SECURITY.md).
 
 ## Evaluation
 
@@ -240,7 +240,7 @@ docker compose up --build       # http://localhost:8000; the database is not pub
 docker compose --profile https up --build   # + Caddy with automatic HTTPS; set DOMAIN, open ports 80/443
 ```
 
-Run one worker (sessions and rate limits are process-local), run uvicorn with `--no-proxy-headers` unless a trusted proxy sets `X-Forwarded-For`, keep PostgreSQL off the internet, and consider `EVAL_TOKEN_ENABLED=false` once the hackathon harness no longer needs it. Not production-ready: no migrations, no audit log, in-memory sessions.
+Run one worker (rate limits are process-local; conversations live in PostgreSQL), keep PostgreSQL off the internet, and leave `EVAL_TOKEN_ENABLED` at its default `false` unless it is a demo or the hackathon harness needs it. Schema changes go through Alembic (`python -m app.migrate upgrade`, run by the image on start). Not production-hardened: no audit log, no account lockout or password reset, single worker. See docs/SECURITY.md and docs/OPERATIONS.md.
 
 ## Decisions and assumptions
 
@@ -256,7 +256,7 @@ Run one worker (sessions and rate limits are process-local), run uvicorn with `-
 
 ## Known limitations
 
-- Agent state and rate limits are in memory (one worker). The real-model path and cloud deployment are unverified (see above).
+- Rate limits are in memory (one worker); conversations are in PostgreSQL. Cloud deployment, a public domain and a real certificate are unverified.
 - MCP transport security (Host/Origin pinning) is off because callers authenticate with bearer tokens; add it if you ever accept cookie-based browser callers.
-- `POST /api/eval/token` is unauthenticated by design and can be switched off with `EVAL_TOKEN_ENABLED=false`; there is no rate limiting.
-- No schema migrations: tables come from `create_all`, so a model change needs a fresh database.
+- `POST /api/eval/token` is unauthenticated by design, **off by default** (`EVAL_TOKEN_ENABLED`), rate limited per client address, and its tokens expire after 24 h.
+- Schema changes use Alembic migrations (docs/DEPLOYMENT.md); development mode still creates tables with `create_all`, production mode never does.
