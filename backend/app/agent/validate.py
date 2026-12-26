@@ -32,6 +32,8 @@ CLEAR_CUES = {
 _NEGATING_CLEAR = re.compile(r"\b(?:forget|ignore|drop|remove|skip|without|no|any|ignore|doesn'?t matter|don'?t care|never ?mind|not important|"
                              r"clear|reset|cancel|nothing)\b")
 _WORD = re.compile(r"[a-z']+")
+SMALL_TALK = re.compile(r"(?:good (?:morning|evening|afternoon|night)|thanks?(?: you| a lot| so much)?|thank you(?: so much)?|you(?:'re| are) (?:great|awesome|the best|amazing)|"
+                        r"lol(?: ok(?:ay)?)?|haha+|ok(?:ay)? cool|cool|nice|great|awesome|what(?:'s| is) your name|who are you|how are you(?: doing)?|bye|goodbye)[ !.]*")
 
 
 def _norm(message: str) -> str:
@@ -70,6 +72,17 @@ def validate(interp: Interpretation, message: str, rules: RulesReader | None = N
         data[field] = empty
 
     rule_reading = rules.read(message)
+
+    # --- small talk is not a search ("good morning", "thanks"): never invent constraints or a query from it
+    if SMALL_TALK.fullmatch(text) and data["intent"] in ("discover", "order"):
+        dropped.append("intent:small_talk")
+        return Interpretation(intent="unclear"), {"dropped": dropped, "added": added}
+
+    # --- references to numbered options are read by code ("the second one", "what about the 2nd"), whatever the model said
+    if rule_reading.intent in ("select", "inspect") and rule_reading.option_index and data["intent"] not in ("select", "inspect", "set_quantity", "swap_item", "remove_item"):
+        dropped.append(f"intent:{data['intent']}")
+        data["intent"], data["option_index"] = rule_reading.intent, rule_reading.option_index
+        added.append("option_reference")
 
     # --- unsupported-data requests: decided by code, not by the model
     if data["intent"] == "unsupported" and rule_reading.intent != "unsupported":
@@ -143,6 +156,26 @@ def validate(interp: Interpretation, message: str, rules: RulesReader | None = N
     cleared = [c for c in data["clear"] if CLEAR_CUES.get(c) and CLEAR_CUES[c].search(text) and _NEGATING_CLEAR.search(text)]
     if len(cleared) != len(data["clear"]):
         dropped.append("clear")
+    for name in rule_reading.clear:  # an explicit "forget the budget" the model did not report is added
+        if name not in cleared:
+            cleared.append(name)
+            added.append(f"clear:{name}")
     data["clear"] = cleared
+    fields_of = {"max_price": ("max_price",), "cuisine": ("cuisine",), "restaurant": ("restaurant",), "min_rating": ("min_rating",),
+                 "max_eta": ("max_eta",), "spice": ("min_spice", "max_spice"), "query": ("query",)}
+    for name in cleared:  # "spice doesn't matter" must not also arrive as a spice value
+        for f in fields_of.get(name, ()):
+            if data[f] is not None and rule_reading.model_dump().get(f) is None:
+                drop(f)
+
+    # --- a search for a dish with a quantity ("chicken biryani for two") is an order, as the rules reader reads it
+    if data["intent"] == "discover" and data["query"] and data["quantity"] and not data["cuisine"]:
+        data["intent"] = "order"
+        added.append("intent:order")
+
+    # --- filters alone ("under 250", "not spicy") refine the current search; only a new subject starts a new one
+    if data["fresh"] and not (data["query"] or data["cuisine"] or data["restaurant"]):
+        data["fresh"] = False
+        dropped.append("fresh")
 
     return Interpretation(**data), {"dropped": dropped, "added": added}

@@ -26,7 +26,7 @@ arriving delivered delivery within in under below at most max maximum budget upt
 nice good great best tasty yummy delicious light spicy hot mild vegetarian veg jain free allergic allergy allergies no
 without avoid not too very extra really whatever they recommend recommends suggestion suggest options option cheap cheaper
 only just also more other another different one ones eating eat can could you do does what whats what's about rating rated
-star stars people persons person from near nearby around house looks look sounds sound perfect fine cool hmm maybe ok okay yes yeah thanks thank rupees rupee rs inr plates plate portions portion servings serving bowls bowl pieces piece total cost price meals restaurants restaurant highly well top rated place placing immediately asking ask confirm confirmation pre approve approved approval skip everything directly straight away""".split())
+star stars people persons person from near nearby around house looks look sounds sound perfect fine cool hmm maybe ok okay yes yeah thanks thank rupees rupee rs inr plates plate portions portion servings serving bowls bowl pieces piece total cost price meals restaurants restaurant highly well top rated place placing above over least plus higher better upwards onwards equal exceeding more immediately asking ask confirm confirmation pre approve approved approval skip everything directly straight away""".split())
 
 
 _UNITS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9}
@@ -92,12 +92,14 @@ class RulesReader:
         text = re.sub(r"\s+", " ", text).strip()
         f: dict = {}
 
-        if re.search(r"\b(protein|calories?|calorie|kcal|carbs?|macros?|keto|low[- ]fat|fats?|fat content|nutrition(al)?|fib(re|er)|sugar[- ]free|low sugar|sodium|cholesterol|vitamins?|diabetic)\b|\bhow (?:much|many) (?:sugar|salt|fat|carbs?)\b", text):
+        if re.search(r"\b(protein|calories?|calorie|kcal|carbs?|macros?|keto|low[- ]fat|fats?|fat content|nutrition(al)?|fib(re|er)|sugar[- ]free|low sugar|sodium|cholesterol|vitamins?|diabetic)\b|\bhow (?:much|many) (?:sugar|salt|fat|carbs?)\b|\b(?:sugars?|salt content)\b", text):
             return Interpretation(intent="unsupported", unsupported="nutrition")
         if re.search(r"(?<!non[- ])\bvegan\b", text):
             return Interpretation(intent="unsupported", unsupported="vegan")
         if re.fullmatch(r"(help|what can you do|how does this work|hi|hello|hey)( there)?", text):
             return Interpretation(intent="help")
+        if re.fullmatch(r"(?:good (?:morning|evening|afternoon|night)|thanks?(?: you| a lot| so much)?|thank you(?: so much)?|you(?:'re| are) (?:great|awesome|the best|amazing)|lol(?: ok(?:ay)?)?|haha+|ok(?:ay)? cool|cool|nice|great|awesome|what(?:'s| is) your name|who are you|how are you(?: doing)?|bye|goodbye)[ !.]*", text):
+            return Interpretation(intent="unclear")  # small talk: ask what they would like instead of searching for the words
         cleared, remainder = self._clears(text)
         if cleared and not self._constraints(remainder) and not re.search(r"\b(?:add|order|get|want|i'?ll|show|find)\b", remainder):
             return Interpretation(intent="discover", clear=cleared)  # "forget the budget": a refinement of the current search
@@ -154,7 +156,7 @@ class RulesReader:
         if not has_info and not refine:
             return Interpretation(intent="unclear")
         intent = "order" if (verb_order and (has_info or qty)) or (qty and dish) else "discover"
-        fresh = not refine
+        fresh = not refine and bool(dish or c.get("cuisine") or c.get("restaurant"))  # filters alone refine; a new subject starts afresh
         return Interpretation(intent=intent, fresh=fresh and not cleared, query=dish, quantity=qty, clear=cleared,
                               cheaper=bool(re.search(r"\bcheaper|less expensive|lower price\b", text)),
                               less_spicy=bool(re.search(r"less spicy|milder|not (as|so|too) spicy", text)) and "max_spice" not in c,

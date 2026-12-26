@@ -54,7 +54,7 @@ class TextFormatter(logging.Formatter):
         base = f"{self.formatTime(record, '%H:%M:%S')} {record.levelname:<7} {record.name} [{getattr(record, 'request_id', '-')}] {record.getMessage()}"
         fields = getattr(record, "fields", None)
         if fields:
-            base += " " + " ".join(f"{k}={v}" for k, v in fields.items())
+            base += " " + " ".join(f"{k}={v}" for k, v in fields.items() if k != "event")  # the message already says event=...
         if record.exc_info:
             base += "\n" + redact(self.formatException(record.exc_info))
         return base
@@ -74,7 +74,7 @@ def configure_logging(fmt: str = "text", level: str = "INFO") -> None:
     handler.setFormatter(JsonFormatter() if fmt == "json" else TextFormatter())
     root.addHandler(handler)
     root.setLevel(getattr(logging, level.upper(), logging.INFO))
-    for noisy in ("httpx", "httpcore", "mcp", "uvicorn.access", "pgserver", "asyncio"):
+    for noisy in ("httpx", "httpcore", "mcp", "uvicorn.access", "pgserver", "asyncio", "alembic"):
         logging.getLogger(noisy).setLevel(logging.WARNING)  # their lines carry full URLs and query strings (search text)
 
 

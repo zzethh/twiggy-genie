@@ -171,3 +171,66 @@ def test_a_failing_model_never_changes_what_consent_allows(live_url):
     with SessionLocal() as s:
         assert s.scalars(select(Order)).all() == []
     assert c.say("yes").order
+
+
+# ---- fixes made after the multi-turn and adversarial benchmarks were scored (each is a failure those runs showed) -----------
+def test_filters_alone_refine_the_current_search_and_a_new_subject_starts_a_new_one():
+    assert R.read("under 250").fresh is False and R.read("not spicy").fresh is False and R.read("within 30 minutes").fresh is False
+    assert R.read("rated 4 stars and above").fresh is False and R.read("no egg").fresh is False
+    assert R.read("Chinese food").fresh is True and R.read("show me dosa").fresh is True
+    out, report = check({"intent": "discover", "fresh": True, "max_price": 250}, "under 250")  # a model that says "new request"
+    assert out.fresh is False and "fresh" in report["dropped"]
+    out, _ = check({"intent": "discover", "fresh": True, "cuisine": "Chinese"}, "Chinese food")
+    assert out.fresh is True
+
+
+def test_constraints_accumulate_end_to_end_through_the_persisted_session(live_url):
+    from agent_helpers import Chat
+    from app.agent.state import PgSessionStore
+    from app.agent.orchestrator import AgentService
+    from mcp_helpers import token_for
+    from test_sessions_pg import uid
+    token = token_for(live_url, city="Pune")
+    svc = AgentService(f"{live_url}/mcp", Interpreter(), PgSessionStore())
+    c = Chat(live_url, token, owner=uid(token), service=svc)
+    for msg in ("Chinese food", "under 250", "not spicy"):
+        c.say(msg)
+    got = svc.store.peek(c.session_id, uid(token)).constraints
+    assert got.cuisine == "Chinese" and got.max_price_paise == 25000 and got.max_spice == 2
+
+
+def test_a_dish_with_a_quantity_is_an_order_whatever_the_reader():
+    out, report = check({"intent": "discover", "query": "chicken biryani", "quantity": 2}, "chicken biryani for two")
+    assert out.intent == "order" and "intent:order" in report["added"]
+    out, _ = check({"intent": "discover", "query": "dosa"}, "show me dosa")
+    assert out.intent == "discover"
+
+
+def test_option_references_are_read_by_code():
+    out, report = check({"intent": "preview"}, "what about the second one?")
+    assert out.intent == "inspect" and out.option_index == 2 and "option_reference" in report["added"]
+    out, _ = check({"intent": "discover", "query": "x"}, "I'll take the third")
+    assert out.intent == "select" and out.option_index == 3
+    out, _ = check({"intent": "set_quantity", "quantity": 2}, "make it two")
+    assert out.intent == "set_quantity"  # a model that read it correctly is left alone
+
+
+def test_a_spoken_filter_removal_the_model_missed_is_added_and_contradictions_are_removed():
+    out, report = check({"intent": "discover"}, "no rush")
+    assert out.clear == ["max_eta"] and "clear:max_eta" in report["added"]
+    out, _ = check({"intent": "discover", "min_spice": 0, "max_spice": 5}, "spice doesn't matter")
+    assert out.min_spice is None and out.max_spice is None and out.clear == ["spice"]
+    out, _ = check({"intent": "discover", "cuisine": "Chinese", "clear": ["cuisine"]}, "any cuisine is fine")
+    assert out.cuisine is None and out.clear == ["cuisine"]
+
+
+@pytest.mark.parametrize("message", ["good morning", "thanks!", "you're great", "what is your name", "lol ok", "cool"])
+def test_small_talk_never_becomes_a_search(message):
+    assert R.read(message).intent == "unclear"
+    out, report = check({"intent": "discover", "query": message.split()[0]}, message)
+    assert out.intent == "unclear" and out.query is None and "intent:small_talk" in report["dropped"]
+
+
+def test_sugar_and_salt_questions_are_nutrition_requests():
+    for message in ("what is the sugar content of gulab jamun", "how much salt is in it", "is it sugar free"):
+        assert R.read(message).intent == "unsupported", message

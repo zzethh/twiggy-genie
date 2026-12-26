@@ -8,6 +8,7 @@ A database created by Phase 5 (tables but no `alembic_version`) is recognised an
 upgrades in place without losing data.
 """
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 from alembic import command
@@ -29,7 +30,9 @@ def config(connection=None) -> Config:
     return cfg
 
 
+@lru_cache(maxsize=1)
 def head_revision() -> str:
+    """The migrations on disk do not change while the process runs, so this is read once (readiness probes call it often)."""
     return ScriptDirectory.from_config(config()).get_current_head()
 
 
