@@ -14,6 +14,8 @@ import pgserver  # noqa: E402
 server = pgserver.get_server(tempfile.mkdtemp(prefix="twiggy-e2e-pg-"))
 os.environ["DATABASE_URL"] = server.get_uri()
 os.environ.setdefault("AGENT_RATE_LIMIT_REQUESTS", "1000")
+os.environ.setdefault("EVAL_TOKEN_ENABLED", "true")
+os.environ.setdefault("EVAL_TOKEN_RATE_LIMIT_REQUESTS", "0")
 
 import logging  # noqa: E402
 

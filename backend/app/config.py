@@ -7,7 +7,17 @@ class Settings(BaseSettings):
     # "production" fails closed: it needs DATABASE_URL, a migrated schema and explicit (non-wildcard) CORS, and never auto-creates tables.
     app_env: str = "development"
     database_url: str = ""
-    eval_token_enabled: bool = True
+    # Throwaway-user endpoint (POST /api/eval/token) for demos and the hackathon harness. OFF unless you turn it on.
+    eval_token_enabled: bool = False
+    token_ttl_seconds: int = 7 * 86400  # sign-up / login tokens
+    eval_token_ttl_seconds: int = 86400  # demo tokens
+    eval_token_rate_limit_requests: int = 30  # per client address
+    eval_token_rate_limit_window_seconds: int = 60
+    # Comma-separated IPs/CIDRs of reverse proxies whose X-Forwarded-For is believed (e.g. the Caddy container). Empty = trust none.
+    trusted_proxies: str = ""
+    security_headers: bool = True
+    log_format: str = "text"  # text | json
+    log_level: str = "INFO"
     # Agent interpreter: "rules" (default, no model, fully offline), "openai" (any OpenAI-compatible
     # endpoint), "ollama" (local), or "mock" (tests only). The model never sees tool results.
     llm_provider: str = "rules"

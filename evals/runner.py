@@ -58,7 +58,7 @@ def provider_env(name: str) -> tuple[dict, str | None]:
 def boot_stack(env: dict) -> tuple[str, callable]:
     import pgserver
     pg = pgserver.get_server(tempfile.mkdtemp(prefix="twiggy-eval-pg-"))
-    os.environ.update({"DATABASE_URL": pg.get_uri(), "AGENT_RATE_LIMIT_REQUESTS": "0", "AUTH_RATE_LIMIT_REQUESTS": "0", **env})
+    os.environ.update({"DATABASE_URL": pg.get_uri(), "AGENT_RATE_LIMIT_REQUESTS": "0", "AUTH_RATE_LIMIT_REQUESTS": "0", "EVAL_TOKEN_ENABLED": "true", "EVAL_TOKEN_RATE_LIMIT_REQUESTS": "0", **env})
     import logging
     import uvicorn
     from app.db import SessionLocal, init_db

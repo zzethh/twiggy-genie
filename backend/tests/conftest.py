@@ -11,6 +11,8 @@ from sqlalchemy import create_engine, text
 _server = pgserver.get_server(tempfile.mkdtemp(prefix="twiggy-test-pg-"))
 os.environ["DATABASE_URL"] = _server.get_uri()
 os.environ["ORDER_STEP_SECONDS"] = "30"
+os.environ["EVAL_TOKEN_ENABLED"] = "true"  # off by default in the app; the suite needs throwaway users
+os.environ["EVAL_TOKEN_RATE_LIMIT_REQUESTS"] = "100000"  # the endpoint has its own per-address limit (tested explicitly)
 os.environ["AUTH_RATE_LIMIT_REQUESTS"] = "100000"  # rate-limit tests lower these explicitly
 os.environ["AGENT_RATE_LIMIT_REQUESTS"] = "100000"
 

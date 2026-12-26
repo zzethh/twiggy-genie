@@ -1,4 +1,8 @@
 {$DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
 	# Server-sent events (/api/agent/chat/stream) must not be compressed (buffered) or cut short, so they bypass `encode`.
 	@sse path /api/agent/chat/stream
 	handle @sse {

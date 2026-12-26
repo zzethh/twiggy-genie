@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import AppError
 from app.models import Restaurant, User
+from app.config import settings
 from app.security.auth import DUMMY_HASH, hash_password, issue_token, verify_password
 from app.services import safety
 
@@ -69,7 +70,7 @@ def create_eval_user(session: Session, *, diet: str, allergens: list[str], city:
         session, email=f"eval-{secrets.token_hex(8)}@eval.twiggy.local", password=secrets.token_urlsafe(24),
         diet=diet, allergens=allergens, city=city, budget_rupees=budget_rupees, name="Eval User",
     )
-    token = issue_token(session, user)
+    token = issue_token(session, user, settings.eval_token_ttl_seconds)
     session.commit()
     return token
 

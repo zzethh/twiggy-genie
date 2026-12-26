@@ -57,13 +57,13 @@ def test_other_endpoints_are_not_throttled_by_the_agent_limit(live_url, monkeypa
     assert httpx.get(f"{live_url}/api/restaurants", headers=h).status_code == 200
 
 
-def test_signup_and_login_are_limited_per_address_but_eval_token_is_not(live_url, monkeypatch):
+def test_signup_and_login_are_limited_per_address_while_the_suite_runs_with_a_high_demo_token_limit(live_url, monkeypatch):
     monkeypatch.setattr(settings, "auth_rate_limit_requests", 3)
     body = lambda i: {"email": f"u{i}@example.com", "password": "password123", "city": "Pune"}
     codes = [httpx.post(f"{live_url}/api/auth/signup", json=body(i)).status_code for i in range(5)]
     assert codes == [201, 201, 201, 429, 429]
     assert httpx.post(f"{live_url}/api/auth/login", json={"email": "u0@example.com", "password": "password123"}).status_code == 429
-    for _ in range(10):  # the hackathon's test harness mints tokens freely
+    for _ in range(10):  # the demo-token endpoint has its own, separate limit (see test_security_hardening)
         assert httpx.post(f"{live_url}/api/eval/token", json={"city": "Pune", "diet": "veg", "allergens": []}).status_code == 200
 
 

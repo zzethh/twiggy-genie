@@ -4,6 +4,7 @@ from collections import defaultdict, deque
 
 from fastapi import Depends, Request
 
+from app.clientip import client_ip
 from app.config import settings
 from app.errors import AppError
 from app.models import User
@@ -51,8 +52,15 @@ def limit_agent(user: User = Depends(current_user)) -> User:
 
 
 def limit_auth(request: Request) -> None:
-    """Per client address. X-Forwarded-For is deliberately ignored: a client could set it to dodge the limit."""
-    ip = request.client.host if request.client else "unknown"
+    """Per client address (see clientip.py: forwarded headers count only from a configured trusted proxy)."""
+    ip = client_ip(request)
     wait = limiter.check(f"auth:{ip}", settings.auth_rate_limit_requests, settings.auth_rate_limit_window_seconds)
+    if wait is not None:
+        raise _refuse(wait)
+
+
+def limit_eval_token(request: Request) -> None:
+    wait = limiter.check(f"evaltoken:{client_ip(request)}", settings.eval_token_rate_limit_requests,
+                         settings.eval_token_rate_limit_window_seconds)
     if wait is not None:
         raise _refuse(wait)

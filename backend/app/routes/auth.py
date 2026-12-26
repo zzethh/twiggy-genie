@@ -6,7 +6,7 @@ from app.db import get_session
 from app.errors import AppError
 from app.models import User
 from app.schemas import EvalTokenIn, LoginIn, ProfileOut, ProfileUpdateIn, SignupIn, TokenOut
-from app.ratelimit import limit_auth
+from app.ratelimit import limit_auth, limit_eval_token
 from app.security.auth import current_user, issue_token
 from app.services import users
 
@@ -48,7 +48,7 @@ def update_profile(body: ProfileUpdateIn, user: User = Depends(current_user), se
 
 
 @router.post("/eval/token", response_model=TokenOut)
-def eval_token(body: EvalTokenIn, session: Session = Depends(get_session)):
+def eval_token(body: EvalTokenIn, _: None = Depends(limit_eval_token), session: Session = Depends(get_session)):
     """Creates a fresh user with the given profile and returns a bearer token that also works on /mcp."""
     if not settings.eval_token_enabled:
         raise AppError("NOT_FOUND", "Not found.", 404)
