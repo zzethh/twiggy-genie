@@ -68,6 +68,13 @@ class RulesReader:
         digit = re.search(r"(?:option|number|no\.?|#|item)\s*(\d+)", text)
         index = ordinal or (int(digit.group(1)) if digit else None)
 
+        if m := re.fullmatch(r"(?:(?:i(?:'ll| will) )?(?:take|want|go with|pick|choose) )?(?:the |option |number |no\.? |#)?(" + "|".join(ORDINALS) + r"|\d{1,2})(?: one| option| item)?[.,]*", text):
+            n = ORDINALS.get(m.group(1)) or int(m.group(1))  # a bare "the second one" points at a numbered option
+            return Interpretation(intent="select", option_index=n)
+        if m := re.fullmatch(r"(?:remove|drop|exclude|skip|no more|cut out)\s+(?:the\s+)?(.+)", text):
+            named = self._allergens("without " + m.group(1))  # "remove peanuts" excludes an allergen; it is not a cart edit
+            if named:
+                return Interpretation(intent="discover", avoid_allergens=named)
         if m := re.search(r"\b(?:remove|delete|drop|take out|take off|get rid of)\b\s*(?:the\s+)?(.*)", text):
             return Interpretation(intent="remove_item", option_index=index, item_text=self._item_text(m.group(1), index))
         if m := re.search(r"\b(?:swap|replace|switch|change)\b\s*(?:out\s+)?(?:the\s+)?(.*?)\s+(?:for|with|to)\s+(.*)", text):

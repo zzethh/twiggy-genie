@@ -350,7 +350,7 @@ def run_frozen_suite(suite: str, provider: str, env: dict, out: Path) -> int:
     if bad:
         print("benchmark validation failed:\n" + "\n".join(bad))
         return 1
-    fname = {"heldout_v1": "heldout_v1.json", "adversarial_v1": "adversarial_v1.json"}[suite]
+    fname = f"{suite}.json"
     digest = hashlib.sha256((Path(__file__).with_name(fname)).read_bytes()).hexdigest()
     base, stop = boot_stack(env)
     started = time.time()
@@ -358,8 +358,8 @@ def run_frozen_suite(suite: str, provider: str, env: dict, out: Path) -> int:
             "timestamp": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "git_commit": git_commit(),
             "host": f"{os.cpu_count()} cores, Python {sys.version.split()[0]}"}
     na = None
-    if suite == "heldout_v1":
-        r = bench.run_heldout(provider)
+    if suite.startswith("heldout"):
+        r = bench.run_heldout(provider, fname)
         metrics = {"scenario_count": r["examples"], "turn_count": r["turns"], "intent_accuracy": [r["intent_ok"], r["turns"]],
                    "constraint_accuracy": [r["fields_ok"], r["fields_total"]], "reference_accuracy": [r["reference_ok"], r["reference_turns"]],
                    "tool_accuracy": na, "grounding_accuracy": [r["unsupported_ok"], r["unsupported_turns"]],
@@ -410,7 +410,7 @@ def bench_markdown(suite: str, meta: dict, m: dict, detail: dict) -> str:
     import bench
     L = [f"# `{suite}` on `{meta['provider']}` ({meta['model']})", "",
          f"{meta['timestamp']}, commit `{meta['git_commit']}`, {meta['host']}. Benchmark SHA-256 `{meta['dataset_checksum_sha256']}`.", ""]
-    if suite == "heldout_v1":
+    if suite.startswith("heldout"):
         L += ["| Metric | Result |", "|---|---|",
               f"| Examples / turns | {m['scenario_count']} / {m['turn_count']} |",
               f"| Intent accuracy | {bench.frac(*m['intent_accuracy'])} |",
@@ -518,7 +518,7 @@ def main() -> int:
     ap.add_argument("--provider", choices=["rules", "ollama", "openai", "openai_compatible"], default="rules")
     ap.add_argument("--limit", type=int, default=0, help="run only the first N sample intents (default: all 40)")
     ap.add_argument("--out", default=str(Path(__file__).with_name("results")))
-    ap.add_argument("--suite", choices=["legacy", "heldout_v1", "adversarial_v1"], default="legacy",
+    ap.add_argument("--suite", choices=["legacy", "heldout_v1", "heldout_v2", "adversarial_v1", "demo"], default="legacy",
                     help="legacy = the original 40 intents + 18 scenarios; the others are the frozen benchmarks (evals/README.md)")
     args = ap.parse_args()
     provider = "openai" if args.provider == "openai_compatible" else args.provider
@@ -531,6 +531,19 @@ def main() -> int:
         print(text)
         return 0
 
+    if args.suite == "demo":
+        base, stop = boot_stack(env)
+        http = httpx.Client(base_url=base, timeout=180)
+        results = []
+        for sc in json.loads((Path(__file__).with_name("demo_scenarios.json")).read_text())["scenarios"]:
+            results.append(run_scenario(base, http, sc))
+            print(f"  {sc['id']:<28} {'ok' if results[-1]['success'] else 'FAIL'}", flush=True)
+            for f in results[-1]["failures"]:
+                print("      ", f)
+            for t in results[-1]["turns"]:
+                print(f"      > {t['say']!r} [{t['interpreter']}, {t['ms']} ms]")
+        stop()
+        return 0 if all(r["success"] for r in results) else 1
     if args.suite != "legacy":
         return run_frozen_suite(args.suite, provider, env, out)
     base, stop = boot_stack(env)

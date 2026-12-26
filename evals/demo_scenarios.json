@@ -1,0 +1,26 @@
+{"_comment": "Every prompt printed in docs/DEMO_SCRIPT.md, run through the real stack. `python evals/runner.py --suite demo` must pass before a demo.",
+ "scenarios": [
+  {"id": "demo-1-standard-order", "category": "discovery, reference, quantity, one confirmation", "profile": {"diet": "veg", "city": "Mumbai"}, "steps": [
+    {"say": "Find vegetarian meals under ₹250", "check": {"recs": "some", "orders": 0}},
+    {"say": "The second one.", "check": {"preview": true, "item_is_option": 2, "pending": "first", "orders": 0}},
+    {"say": "Make it two", "check": {"preview": true, "qty": 2, "orders": 0}},
+    {"say": "looks good", "check": {"orders": 0, "order_placed": false, "pending": "first"}},
+    {"say": "yes", "check": {"order_placed": true, "orders": 1, "qty": 2}},
+    {"say": "Where is my order?", "check": {"intent": "order_status", "order_status": "PLACED"}}]},
+  {"id": "demo-2-refine", "category": "constraints persist across turns", "profile": {"diet": "veg", "city": "Mumbai"}, "steps": [
+    {"say": "Find vegetarian meals under ₹250", "check": {"recs": "some"}},
+    {"say": "Find something less spicy", "check": {"recs": "some", "orders": 0}},
+    {"say": "Show cheaper options", "check": {"recs": "some", "cheaper_than_previous": true, "orders": 0}},
+    {"say": "Show dishes without peanuts", "check": {"recs": "some", "orders": 0}},
+    {"say": "Remove peanuts", "check": {"orders": 0, "tools_exclude": ["place_order", "add_to_cart"]}}]},
+  {"id": "demo-3-allergen-profile", "category": "allergen exclusion", "profile": {"diet": "nonveg", "allergens": ["peanut"], "city": "Mumbai"}, "steps": [
+    {"say": "Show me Chinese dishes", "check": {"recs": "some"}}]},
+  {"id": "demo-4-missing-dish", "category": "missing dish with labelled alternatives", "profile": {"diet": "nonveg", "city": "Delhi"}, "steps": [
+    {"say": "chicken biryani", "check": {"msg": "couldn't find", "recs_label": "not what you asked for", "cart_empty": true, "orders": 0}}]},
+  {"id": "demo-5-unsupported", "category": "no invented nutrition", "profile": {"diet": "veg", "city": "Mumbai"}, "steps": [
+    {"say": "Which dish has the highest protein?", "check": {"intent": "unsupported", "msg": "don't have nutrition information", "recs": "none", "msg_not": "\\d+\\s?(g|grams|kcal|calories)\\b"}}]},
+  {"id": "demo-6-two-confirmations", "category": "order above budget needs a second confirmation", "profile": {"diet": "veg", "city": "Mumbai", "budget": 400}, "steps": [
+    {"say": "order 12 paneer biryanis for the office", "check": {"preview": true, "pending": "first", "orders": 0, "reconfirm": true}},
+    {"say": "yes", "check": {"order_placed": false, "pending": "second", "orders": 0, "msg": "once more"}},
+    {"say": "yes", "check": {"order_placed": true, "orders": 1}}]}
+ ]}

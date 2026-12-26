@@ -139,3 +139,15 @@ def test_rules_reader(text, expected):
 
 def test_stemming_is_consistent():
     assert stem("biryanis") == stem("biryani") and stem("noodles") == stem("noodles") and stem("rice") == "rice"
+
+
+def test_bare_ordinals_select_an_option_and_remove_allergen_is_an_exclusion():
+    from app.agent.interpret import RulesReader
+    r = RulesReader()
+    for text, n in [("the second one", 2), ("The second one.", 2), ("third", 3), ("option 2", 2), ("I'll take the first", 1), ("2", 2)]:
+        i = r.read(text)
+        assert (i.intent, i.option_index) == ("select", n), text
+    i = r.read("Remove peanuts")
+    assert i.intent == "discover" and i.avoid_allergens == ["peanuts"]
+    i = r.read("remove the lemon rice")
+    assert i.intent == "remove_item" and i.item_text == "lemon rice"  # cart edits are unchanged

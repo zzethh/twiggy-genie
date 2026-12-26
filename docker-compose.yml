@@ -1,5 +1,7 @@
 # docker compose up --build        -> http://localhost:8000   (set POSTGRES_PASSWORD in .env first; see .env.example)
 # docker compose --profile https up --build   adds Caddy for automatic HTTPS (needs DOMAIN and ports 80/443)
+# docker compose down                         stops; the database volume `pgdata` is kept
+# docker compose down -v                      DESTRUCTIVE: also deletes the database volume (demo reset, see docs/DEPLOYMENT.md)
 services:
   db:
     image: postgres:16-alpine
@@ -8,6 +10,7 @@ services:
       POSTGRES_DB: twiggy
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes: [pgdata:/var/lib/postgresql/data]
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U twiggy -d twiggy"]
       interval: 5s
@@ -27,7 +30,11 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       CORS_ALLOWED_ORIGINS: ""   # same-origin deployment: no cross-origin callers
-    ports: ["${APP_PORT:-8000}:8000"]
+    # Bound to localhost by default. For a remote demo without the https profile set APP_BIND=0.0.0.0;
+    # with the https profile leave it on 127.0.0.1 so the only public entry is Caddy.
+    ports: ["${APP_BIND:-127.0.0.1}:${APP_PORT:-8000}:8000"]
+    # Lets LLM_BASE_URL=http://host.docker.internal:11434 reach an Ollama server on the Docker host (Linux needs this mapping).
+    extra_hosts: ["host.docker.internal:host-gateway"]
     restart: unless-stopped
 
   caddy:
@@ -35,6 +42,7 @@ services:
     image: caddy:2-alpine
     depends_on: [app]
     ports: ["80:80", "443:443"]
+    restart: unless-stopped
     environment: { DOMAIN: "${DOMAIN:-localhost}" }
     volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data"]
 

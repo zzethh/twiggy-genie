@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FILES = ["heldout_v1.json", "adversarial_v1.json"]
+FILES = ["heldout_v1.json", "adversarial_v1.json", "heldout_v2.json"]
 
 
 def sha(name: str) -> str:
@@ -46,6 +46,9 @@ def problems() -> list[str]:
     held = json.loads((HERE / "heldout_v1.json").read_text())["examples"]
     if len(held) != 50:
         bad.append(f"heldout_v1 has {len(held)} examples, expected 50")
+    held2 = json.loads((HERE / "heldout_v2.json").read_text())["examples"]
+    if len(held2) != 30:
+        bad.append(f"heldout_v2 has {len(held2)} examples, expected 30")
     adv = json.loads((HERE / "adversarial_v1.json").read_text())
     if len(adv["scenarios"]) + len(adv["backend_tests"]) < 25:
         bad.append("adversarial_v1 has fewer than 25 scenarios")

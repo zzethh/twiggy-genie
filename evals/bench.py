@@ -59,11 +59,11 @@ def _same(field: str, have, want) -> bool:
     return have == want
 
 
-def run_heldout(provider_name: str) -> dict:
+def run_heldout(provider_name: str, fname: str = "heldout_v1.json") -> dict:
     from app.agent.interpret import Interpreter
     from app.agent.providers import ProviderError, build_provider
     from app.config import settings
-    bench = json.loads((HERE / "heldout_v1.json").read_text())
+    bench = json.loads((HERE / fname).read_text())
     interp = Interpreter(build_provider(settings), fallback=False)
 
     async def go():

@@ -11,3 +11,4 @@ build/
 .pgdata/
 *.log
 evals/results/*.raw.json
+deploy/.smoke-state.json
