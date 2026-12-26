@@ -1,7 +1,7 @@
 # Public demo verification
 
 URL: https://twiggy-genie-wdco.onrender.com
-Run: 2026-12-26 15:14 UTC by `deploy/verify_public.py` from an external machine (fresh HTTP clients, no cookies, no tunnel).
+Run: 2026-12-26 19:31 UTC by `deploy/verify_public.py` from an external machine (fresh HTTP clients, no cookies, no tunnel).
 
 Result: **ALL CHECKS PASSED** (14/14)
 
@@ -33,7 +33,7 @@ Manual checks (browser, incognito) are recorded in docs/SUBMISSION_CHECKLIST.md 
 ## Manual verification (owner, incognito browser, 2026-12-26)
 From screenshots supplied by the owner of the live site: browse restaurants in Bengaluru, restaurant menu, add to cart, live cart panel next to the chat, "checkout" produced a review card with explicit "Yes, place this order", "yes" placed ORD-33EE45C9 and emptied the cart, "where is my order" returned the status, the Orders page showed progress bars and a Cancel button, and an earlier order (ORD-CD201D8B) had advanced to Delivered.
 The owner confirmed the manual test profile had no allergen filter set, so Peanut Chikki appearing in a menu is expected there; the allergen filter is covered only by the automated MCP peanut-allergy trap above, not by the manual run. Not confirmed by this manual run: the SSE stream (covered by the automated smoke test), voice and Hinglish (not implemented).
-Minor observation: the order card already shown in the chat keeps its old "Order placed" label after the status moves on; the live status is correct on the Orders page and when asked.
+Observation at that time: the order card already shown in the chat kept its old "Order placed" label after the status moved on. Fixed in `7f70ae3` and verified on the public site (see "Deployment of `fd98994`").
 
 ## Allergen behaviour with a peanut-allergic profile (public API and agent, 2026-12-26)
 Run from this repository's tooling against the public URL with a throwaway token `{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}` (a script, not a browser):
@@ -47,12 +47,20 @@ Run from this repository's tooling against the public URL with a throwaway token
 This is not a manual browser verification of the allergen flow.
 
 ## Keepalive workflow
-Configured: cron every 10 minutes plus `workflow_dispatch`, pings `/health/ready` of the public URL, up to 6 tries 20 s apart, fails with an error annotation if unhealthy, no secrets. Manually executed once (run 51967131229, 2026-12-26 15:19 UTC): success. Scheduled executions: none observed yet at the time of writing (GitHub may delay or skip scheduled runs on new workflows). Free-tier behaviour after idle is not guaranteed by the workflow; a cold start of about a minute can still occur.
+Configured: cron every 10 minutes plus `workflow_dispatch`, pings `/health/ready` of the public URL, up to 6 tries 20 s apart, fails with an error annotation if unhealthy, no secrets. Manually executed once (run 51967131229, 2026-12-26 15:19 UTC): success. Scheduled executions: one observed, success (2026-12-26 18:52 UTC), but it ran far less often than every 10 minutes (GitHub throttles scheduled runs), so it is best effort; earlier none had been observed (GitHub may delay or skip scheduled runs on new workflows). Free-tier behaviour after idle is not guaranteed by the workflow; a cold start of about a minute can still occur.
 
 ## Incident: failed deploy of `548b086` (2026-12-26, evening IST)
 The owner's manual Render deploy of `548b086` failed: migrations completed ("schema at 0003"), then no port opened and Render timed out after about 18 minutes ("Timed out after waiting for internal health check ... :7860/health/ready").
 Diagnosis (from the Render logs the owner screenshotted and from probing Neon):
 - The start command ran the full idempotent seed before starting the server. That is about 3,100 `merge` round trips (one SELECT each) from Render to Neon over the internet, which can take minutes and had not finished when Render stopped waiting.
 - Independently, the already-running instance (`f1626ab`) later answered `/health/live` but hung on `/health/ready`: Neon's free compute had suspended when idle, and pooled connections went stale with no timeout. Waking Neon from another client made it answer in about 1 s again. The 10-minute keepalive would have prevented the suspend, but no scheduled run had fired yet.
-Fix (commit on `main`, not yet deployed or publicly verified when this was written): `python -m app.seed --if-missing` (two COUNT queries instead of the merges; 5.5 s against Neon, measured) in both Dockerfiles; and for `DATABASE_URL` engines a 15 s connect timeout, TCP keepalives, and pool recycling after 240 s. Tests: `tests/test_seed.py` (2 new), full backend suite 509 passed.
+Fix (commit `fd98994` on `main`; CI run 51974192406 success; deployed and verified, see the next section): `python -m app.seed --if-missing` (two COUNT queries instead of the merges; 5.5 s against Neon, measured) in both Dockerfiles; and for `DATABASE_URL` engines a 15 s connect timeout, TCP keepalives, and pool recycling after 240 s. Tests: `tests/test_seed.py` (2 new), full backend suite 509 passed.
 Rollback target remains `f1626ab` (the live deploy before the failed attempt) / tag `v1.0.0-rc2`.
+
+## Deployment of `fd98994` (2026-12-27)
+Owner reported the Render manual deploy of `main` HEAD `fd98994` as done (not independently visible to this tooling; the dashboard was not inspected). Evidence from the public URL afterwards:
+- `/health/live` 200, `/health/ready` 200 (about 0.8 s), `Strict-Transport-Security: max-age=31536000` present.
+- The served frontend bundle is `index-B8IoK6y8.js`, identical to the bundle built locally from `fd98994`, so the UI changes (order-card refresh, cold-start notice) are live.
+- `deploy/verify_public.py`: 14/14 (inside it `deploy/smoke.py`: 26/26), table above.
+- Automated browser check (Playwright, script run against the live site, not a manual check): demo login, `Find vegetarian meals under ₹300`, `add option 1`, `checkout`, `yes`; the order card in the chat then changed by itself from "Order placed" to "Accepted by the restaurant" (36 s), "Being prepared" (63 s) and "Out for delivery" (90 s) without any reload.
+- NOT RUN after this deploy: `smoke.py --after-restart` (needs a real service restart from the Render dashboard; the earlier restart check was against `f1626ab`), the "Connecting to the demo" cold-start notice against a really sleeping instance, scheduled keepalive executions.
