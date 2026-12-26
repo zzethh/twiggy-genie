@@ -101,7 +101,7 @@ def run_heldout(provider_name: str) -> dict:
         "spurious_constraints": sum(r["spurious"] for r in rows),
         "provider_error_turns": sum(bool(r["error"]) for r in rows),
         "median_latency_ms": round(statistics.median(lat)), "p95_latency_ms": round(lat[min(n - 1, int(n * 0.95))]),
-        "stats": interp.stats, "by_category": {k: {"intent_ok": v[0], "exact_ok": v[1], "turns": v[2], "spurious": v[3]} for k, v in cats.items()},
+        "stats": interp.stats, "guard_overrides": interp.stats["guard_overrides"], "by_category": {k: {"intent_ok": v[0], "exact_ok": v[1], "turns": v[2], "spurious": v[3]} for k, v in cats.items()},
         "rows": rows,
     }
 

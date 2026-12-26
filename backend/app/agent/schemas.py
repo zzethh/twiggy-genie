@@ -32,6 +32,14 @@ class Interpretation(BaseModel):
     cheaper: bool = False
     unsupported: Literal["nutrition", "vegan"] | None = Field(default=None, description="Asked for something the data does not have")
 
+    @field_validator("query", "cuisine", "restaurant", "item_text", mode="before")
+    @classmethod
+    def _text(cls, v):
+        # models often answer {"query": ["dosa"]}; a list of short strings is the same words, anything else stays invalid
+        if isinstance(v, list) and v and all(isinstance(x, str) for x in v) and len(v) <= 5:
+            return " ".join(v)
+        return v
+
     @field_validator("avoid_allergens", mode="before")
     @classmethod
     def _strings(cls, v):

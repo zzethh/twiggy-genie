@@ -368,7 +368,7 @@ def run_frozen_suite(suite: str, provider: str, env: dict, out: Path) -> int:
                    "false_success_claims": na, "allergen_violations": na, "unsupported_data_hallucinations": na,
                    "median_latency_ms": r["median_latency_ms"], "p95_latency_ms": r["p95_latency_ms"],
                    "provider_errors": r["stats"]["provider_errors"], "invalid_structured_outputs": r["stats"]["invalid_output"],
-                   "model_failed_turns": r["provider_error_turns"]}
+                   "model_failed_turns": r["provider_error_turns"], "deterministic_guard_overrides": r["guard_overrides"]}
         detail = {"by_category": r["by_category"], "rows": r["rows"], "interpreter_stats": r["stats"]}
     else:
         http = httpx.Client(base_url=base, timeout=180)
@@ -420,6 +420,7 @@ def bench_markdown(suite: str, meta: dict, m: dict, detail: dict) -> str:
               f"| Unsupported-data requests recognised | {bench.frac(*m['grounding_accuracy'])} |",
               f"| Whole-turn exact (intent and every field) | {bench.frac(*m['exact_turn_accuracy'])} |",
               f"| Spurious constraints added | {m['spurious_constraints']} |",
+              f"| Nutrition/vegan requests rescued by the deterministic guard (not the model) | {m['deterministic_guard_overrides']} |",
               f"| Turns the model failed (strict mode, no fallback) | {m['model_failed_turns']} (invalid outputs {m['invalid_structured_outputs']}, errors {m['provider_errors'] or 'none'}) |",
               f"| Latency per interpretation, median / p95 | {m['median_latency_ms']} ms / {m['p95_latency_ms']} ms |",
               "| Tool correctness, transactional counters | not measured at this level (see adversarial_v1) |", "",

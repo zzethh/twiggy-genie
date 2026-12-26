@@ -122,3 +122,32 @@ def test_an_object_wrapped_in_an_array_is_tolerated_but_still_validated():
     assert reader == "mock" and interp.query == "dosa"
     with pytest.raises(ProviderError):
         run(MockProvider(['[{"intent":"confirm"}]'] * 2), fallback=False)
+
+
+def test_list_valued_text_fields_are_joined_not_rejected():
+    (interp, reader), _ = run(MockProvider(['{"intent":"discover","query":["dosa"],"cuisine":["south","indian"]}']))
+    assert reader == "mock" and interp.query == "dosa" and interp.cuisine == "south indian"
+    with pytest.raises(ProviderError):  # a list of non-strings is still invalid
+        run(MockProvider(['{"intent":"discover","query":[{"a":1}]}'] * 2), fallback=False)
+
+
+@pytest.mark.parametrize("message,keeps", [
+    ("make it two", False), ("the second one", True), ("option 2 please", True), ("2", True), ("add number 3", True),
+    ("I want two biryani", False)])
+def test_option_index_needs_an_option_reference(message, keeps):
+    index = {"make it two": 2, "the second one": 2, "option 2 please": 2, "2": 2, "add number 3": 3, "I want two biryani": 2}[message]
+    raw = json.dumps({"intent": "select", "option_index": index})
+    (interp, _), _ = run(MockProvider([raw]), message)
+    assert (interp.option_index == index) is keeps
+
+
+@pytest.mark.parametrize("message,kind", [("which dish has the most protein?", "nutrition"), ("I'm vegan, what do you have", "vegan")])
+def test_unsupported_data_requests_are_recognised_even_if_the_model_misses_them(message, kind):
+    (interp, reader), obj = run(MockProvider(['{"intent":"discover","query":"protein"}']), message)
+    assert interp.intent == "unsupported" and interp.unsupported == kind and reader == "mock"
+    assert obj.stats["guard_overrides"] == 1
+
+
+def test_the_guard_leaves_ordinary_requests_alone():
+    (interp, _), obj = run(MockProvider(['{"intent":"discover","query":"dosa"}']), "show me dosa")
+    assert interp.intent == "discover" and obj.stats["guard_overrides"] == 0

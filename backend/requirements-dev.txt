@@ -1,4 +1,4 @@
 -r requirements.txt
 pytest==9.2.0
 pgserver==0.1.4
-jsonschema
+jsonschema==4.26.0

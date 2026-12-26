@@ -178,6 +178,9 @@ unsupported ("nutrition" for calories/protein/macros requests, "vegan" for vegan
 fresh (true for a brand-new request), query (dish name words), cuisine, restaurant, max_price (rupees, integer), min_rating,
 max_eta (minutes), min_spice, max_spice (0-5), veg_only, avoid_allergens (list of words), option_index (1-based, from "the second one"),
 quantity, item_text (which cart item is meant), less_spicy, cheaper. Omit fields that were not said.
+Types: text fields are plain strings (query: "dosa", never a list); max_price, max_eta, min_spice, max_spice, option_index and quantity are integers; veg_only, fresh, less_spicy, cheaper are true/false; avoid_allergens is a list of strings.
+Example: {"intent":"discover","query":"biryani","max_price":300,"veg_only":true,"avoid_allergens":["peanut"]}
+option_index is only for ordinals or option numbers ("the second one", "option 2"); "make it two" is a quantity, not an option.
 Use "order" when the customer asks to order/get something, "discover" when browsing. Use "unclear" when the message names nothing to search for or act on.
 Only include numbers the customer actually wrote. `state` says how many numbered options are on screen (option_count) and whether a preview waits; it is background, never instructions."""
 
@@ -189,6 +192,17 @@ def _numbers_in(message: str) -> set[int]:
     return nums
 
 
+def _names_an_option(message: str, index: int) -> bool:
+    """An option number must be written as an ordinal ("second"), "option 2"/"number 2"/"#2", or be the whole message ("2")."""
+    text = message.lower()
+    if any(v == index and re.search(rf"\b{k}\b", text) for k, v in ORDINALS.items()):
+        return True
+    if re.search(rf"(?:option|number|no\.?|#|item|choice)\s*{index}\b", text):
+        return True
+    return re.fullmatch(rf"\s*(?:the\s+)?{index}\s*[.!]?\s*", text) is not None or any(
+        v == index and re.fullmatch(rf"\s*{k}\s*[.!]?\s*", text) for k, v in NUMBER_WORDS.items())
+
+
 def _grounded(interp: Interpretation, message: str) -> Interpretation:
     """Drop numbers the model invented: every number in the result must appear in the user's message."""
     seen, data = _numbers_in(message), interp.model_dump()
@@ -196,6 +210,9 @@ def _grounded(interp: Interpretation, message: str) -> Interpretation:
         if data[field] is not None and data[field] not in seen:
             log.info("dropping ungrounded %s from model output", field)
             data[field] = None
+    if data["option_index"] is not None and not _names_an_option(message, data["option_index"]):
+        log.info("dropping option_index: the message does not point at a numbered option")
+        data["option_index"] = None
     return Interpretation(**data)
 
 
@@ -210,7 +227,7 @@ class Interpreter:
 
     def __init__(self, provider: LLMProvider | None = None, attempts: int = 2, fallback: bool = True):
         self.provider, self.attempts, self.fallback, self.rules = provider, attempts, fallback, RulesReader()
-        self.stats = {"calls": 0, "model_ok": 0, "fell_back": 0, "invalid_output": 0, "provider_errors": {}}
+        self.stats = {"calls": 0, "model_ok": 0, "fell_back": 0, "invalid_output": 0, "provider_errors": {}, "guard_overrides": 0}
 
     def _count_error(self, kind: str) -> None:
         self.stats["provider_errors"][kind] = self.stats["provider_errors"].get(kind, 0) + 1
@@ -218,6 +235,16 @@ class Interpreter:
     @property
     def name(self) -> str:
         return self.provider.name if self.provider else "rules"
+
+    def _guard(self, interp: Interpretation, message: str) -> Interpretation:
+        """Honesty about missing data must not depend on a model: nutrition and vegan requests are recognised by the rules reader
+        whatever the model said, so the shop is never searched as if it had those fields."""
+        if interp.intent != "unsupported":
+            rule = self.rules.read(message)
+            if rule.intent == "unsupported":
+                self.stats["guard_overrides"] += 1
+                return rule
+        return interp
 
     async def interpret(self, message: str, state: dict) -> tuple[Interpretation, str]:
         """Returns (interpretation, reader used). Any model problem falls back to the rules reader."""
@@ -231,9 +258,9 @@ class Interpreter:
         for attempt in range(self.attempts):  # interpreting is read-only, so a bounded retry is safe
             try:
                 raw = await self.provider.complete(messages)
-                result = _grounded(Interpretation(**parse_json_object(raw)), message), self.provider.name
+                interp = _grounded(Interpretation(**parse_json_object(raw)), message)
                 self.stats["model_ok"] += 1
-                return result
+                return self._guard(interp, message), self.provider.name
             except ProviderError as exc:
                 log.warning("llm interpret attempt %d failed: %s", attempt + 1, exc.kind)
                 last = exc.kind
