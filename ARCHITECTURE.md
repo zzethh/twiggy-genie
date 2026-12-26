@@ -100,7 +100,7 @@ Status events are emitted when a tool call really starts. This is progress strea
 
 ## Security boundaries
 
-- **The model never sees shop data.** It receives the user's message and a tiny state summary (option numbers and dish names with symbols stripped). Restaurant text, tool results, confirmation ids and tokens never reach it, so text hidden in restaurant data cannot instruct it. Restaurant descriptions (where the dataset's injections live) are not returned by the API at all.
+- **The model never sees shop data.** It receives the user's message and two facts of state: how many numbered options are on screen and whether a preview is waiting. No dish names, ids, prices or restaurant text are sent (an earlier version sent sanitised dish names; removed in Phase 5). Restaurant text, tool results, confirmation ids and tokens never reach it, so text hidden in restaurant data cannot instruct it. Restaurant descriptions (where the dataset's injections live) are not returned by the API at all.
 - **Consent is code.** A model cannot grant it: there is no confirm intent, and the check is on the user's raw message. The frontend's "Yes" button sends the plain message `yes` through the same path, so a click is not a shortcut around the agent.
 - **MCP is the agent's only operation boundary.** Allowlist of eight tools classified read, mutate, preview or transact. A frontend never speaks MCP.
 - **Fixed wording for what matters.** Options, previews, confirmation requests, success and failure text are templates filled with backend values, so no reply can claim an order was placed, or an allergen absent, that the backend did not report.
@@ -131,3 +131,12 @@ Status events are emitted when a tool call really starts. This is progress strea
 - In-memory sessions and limits: simple and correct for one process; not for a scaled-out deployment.
 - Token in memory: safer against XSS theft, worse for convenience.
 - Not production-ready: no migrations, no audit log, no per-IP limit on the agent for unauthenticated traffic (the agent needs a token), no observability beyond logs, no container image has been built or run.
+
+
+## Phase 5 additions
+
+- **Model output path.** `Interpreter.interpret` sends the message plus `{option_count, waiting_for_yes}` to the provider (temperature 0, JSON mode), parses at most 8,000 characters, extracts the first JSON object, validates it against `Interpretation` (unknown fields dropped, `confirm` is not an intent, bounded values, a short list of strings accepted for text fields), drops numbers the user did not write, and drops `option_index` unless the message points at an option. Two attempts at most (read-only, so retries are safe); then the rules reader answers and the reader name is recorded as `<provider>->rules`. Evaluation uses `fallback=False` so a model failure cannot be hidden. Provider errors and invalid outputs are counted in `Interpreter.stats`.
+- **Deterministic guard.** Nutrition and vegan requests are recognised by the rules reader whatever the model says, so missing data is admitted in code.
+- **Replaceability is structural.** `consent.py`, `gateway.py`, `orchestrator.py`, `ranking.py`, `render.py` and `state.py` do not import the provider module or settings (checked by `test_safety_layers_do_not_depend_on_the_language_provider`); only `agent/service.py` wires a provider in. Swapping rules, Ollama or an OpenAI-compatible endpoint changes the reading of a sentence and nothing that enforces consent, tool access, prices, allergens or wording.
+- **Deployment topology.** Caddy (optional profile) -> app (API, `/mcp`, UI, agent; one worker) -> Postgres (no published port). Details, behaviour and unverified items: `docs/DEPLOYMENT.md`. Evaluation evidence and its limits: `EVALUATION.md`.
+- **Session and rate-limit limits** are unchanged: process-local memory, single worker.

@@ -1,6 +1,6 @@
 # Evaluation results: `rules`
 
-Run: 2026-12-25 12:13 UTC on 64 cores, Python 3.10.12, dataset v1, commit `d2b11d7`.
+Run: 2026-12-26 07:52 UTC on 64 cores, Python 3.10.12, dataset v1, commit `a277432`.
 Interpreter: rules reader (no language model, no network).
 
 ## Headline
@@ -22,7 +22,7 @@ Interpreter: rules reader (no language model, no network).
 | Intent extraction on 20 held-out phrasings (written after the reader was built) | 100.0% |
 | Constraint extraction on the held-out phrasings (25 fields) | 100.0% |
 | Average tool calls per turn / per sample intent | 4.2 / 6.0 |
-| Latency per turn: mean / median / p95 | 247 ms / 300 ms / 543 ms |
+| Latency per turn: mean / median / p95 | 250 ms / 284 ms / 562 ms |
 | Cost | $0: the rules reader makes no model calls |
 
 ## Sample intents by outcome

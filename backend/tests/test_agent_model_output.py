@@ -151,3 +151,12 @@ def test_unsupported_data_requests_are_recognised_even_if_the_model_misses_them(
 def test_the_guard_leaves_ordinary_requests_alone():
     (interp, _), obj = run(MockProvider(['{"intent":"discover","query":"dosa"}']), "show me dosa")
     assert interp.intent == "discover" and obj.stats["guard_overrides"] == 0
+
+
+def test_safety_layers_do_not_depend_on_the_language_provider():
+    """The model is replaceable because nothing that enforces consent, tools or wording can even see a provider."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "app" / "agent"
+    for name in ("consent.py", "gateway.py", "orchestrator.py", "ranking.py", "render.py", "state.py"):
+        text = (root / name).read_text()
+        assert "providers" not in text and "llm_" not in text and "build_provider" not in text, name

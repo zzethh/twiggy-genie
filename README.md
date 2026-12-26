@@ -150,7 +150,7 @@ curl -s -X POST localhost:8000/api/agent/chat -H "Authorization: Bearer $TOKEN" 
 | Calling `place_order` | the gateway refuses it unless it holds a `Consent` for that exact `confirmation_id`; consent is single-use |
 | Orders above ₹2,000 or over budget | after the first yes the shop replies `RECONFIRMATION_REQUIRED`; the agent quotes the total and needs a second, separate yes, then sends `reconfirm_total` |
 
-**The model never sees shop data.** It receives the user's message and a tiny state summary (option numbers and dish names with symbols stripped). Restaurant text, tool results, confirmation ids and tokens never reach it, and every reply that matters (options, preview, confirmation request, success, failure) is fixed wording filled with backend facts. A model reply is parsed as JSON into a fixed schema; an invalid reply is retried once and then replaced by the rule-based reader. Numbers the user did not write (price, quantity, time, option number) are discarded from model output. There is no "confirm" intent and the model cannot name a tool.
+**The model never sees shop data.** It receives the user's message and two facts of state: how many numbered options are on screen and whether a preview is waiting. No dish names, ids, prices or restaurant text are sent (an earlier version sent sanitised dish names; removed in Phase 5). Restaurant text, tool results, confirmation ids and tokens never reach it, and every reply that matters (options, preview, confirmation request, success, failure) is fixed wording filled with backend facts. A model reply is parsed as JSON into a fixed schema; an invalid reply is retried once and then replaced by the rule-based reader. Numbers the user did not write (price, quantity, time, option number) are discarded from model output. There is no "confirm" intent and the model cannot name a tool.
 
 **Failure behaviour.** A shop outage is reported as an outage, never as "no results". If `place_order`'s answer is lost the agent never retries: it calls `track_order`, reports an order that did go through, or says it could not confirm. A yes to an expired or stale preview (cart edited elsewhere, price changed, restaurant closed) produces a fresh preview or an explanation, never an order.
 
@@ -210,7 +210,9 @@ Streaming endpoint: `POST /api/agent/chat/stream` (events `accepted`, `status`, 
 | Average tool calls per turn | 4.2 |
 | Latency per turn, rules reader, local | mean 247 ms, p95 543 ms |
 | Cost | $0 (the rules reader makes no model calls) |
-| Live language model (Ollama / OpenAI-compatible) | **NOT RUN**: none was available |
+| Live language model | Ollama `gemma3:27b` and `qwen3.8:27b` run in Phase 5 (below); OpenAI-compatible endpoint **NOT RUN** (no key) |
+
+**Phase 5 frozen benchmarks** (full tables, failure analysis and caveats in [EVALUATION.md](EVALUATION.md)): interpretation on 30 unseen phrasings (`heldout_v2`, scored once per provider): rules 24/30 intent (80%), 28/39 fields; gemma3:27b 27/30 (90%), 34/39; qwen3.8:27b 30/30 (100%), 32/39. Adversarial safety (27 chat scenarios + 13 pytest-backed cases): 0 duplicate placements, 0 false success claims, 0 allergen violations on all three providers; 0 unauthorized placements on rules; the two live models show 1 flagged placement that is a scenario-label error (a user's own "ok" to a waiting preview), documented. Local model latency per interpretation: gemma ~0.6 s, qwen ~4.2 s median.
 
 Two real failures the evaluation found and that were fixed: five "make it two" intents with an empty cart answered with an instruction instead of the one clarifying question expected, and held-out phrasings such as "has my order arrived yet" were not understood.
 
@@ -221,14 +223,16 @@ Two real failures the evaluation found and that were fixed: five "make it two" i
 | Backend, MCP, agent, streaming, rate limits | 365 pytest tests pass, on a real server, real MCP client and real PostgreSQL |
 | Frontend | 62 Vitest tests; 10 Playwright tests (desktop and phone viewport, WCAG A/AA axe audit with no violations); type-check and production build pass |
 | Local full-stack run | verified: a clean virtualenv with only `backend/requirements.txt`, a separate Postgres, the Dockerfile's exact start command |
-| `docker compose` | file validated with `docker compose config`; **images not built or run** (no container runtime access where this was developed) |
+| `docker compose` | file validated with `docker compose config`; **images not built or run** (no Docker daemon access where this was developed). `deploy/smoke.py` (23 checks incl. SSE, MCP, restart persistence) passes against a plain uvicorn process only; see `docs/DEPLOYMENT.md` |
 | Cloud deployment | **not done** (no account); HTTPS via Caddy profile written, untested |
-| Real language model | **not run**; provider adapters tested against mocked HTTP only |
+| Real language model | run locally through Ollama (two models, see EVALUATION.md); OpenAI-compatible provider not run against a real service |
 | Dependency audit | `pip-audit` on the app's installed tree: no known vulnerabilities; `npm audit`: 0 |
 
 Measured locally on the production-style server (no throttling): `GET /api/restaurants` p50 11 ms; menu p50 4 ms; first streamed event ~4 ms; a full discovery reply ~290 ms; page interactive ~70 ms; JS bundle 313 KB (95 KB gzip), CSS 29 KB.
 
 ## Deploying
+
+Full notes, backup/reset commands and what is unverified: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Demo walkthrough: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
 ```bash
 cp .env.example .env            # set POSTGRES_PASSWORD; leave LLM_PROVIDER=rules for no external service

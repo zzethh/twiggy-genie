@@ -1,7 +1,7 @@
 # Project State
 
 ## Current milestone
-Phase 4 (UI, streaming, evaluation, local deployment, docs) complete at the local-demo level. Remaining: cloud deployment, real-model validation, container build verification.
+Phase 5 (validation and release preparation) complete at the local level: release candidate `v1.0.0-rc1`. Phase 4 results are preserved below and in `docs/PHASE4_BASELINE.md` (tag `v0.4.0`). Remaining: container build/run verification, cloud deployment and HTTPS, an OpenAI-compatible provider run.
 
 ## Completed work
 - Phases 0-3: scaffold, commerce API, MCP server, Genie agent (see git log).
@@ -76,10 +76,23 @@ None known.
 - Measured locally (no throttling): GET /api/restaurants p50 11 ms; menu p50 4 ms; first stream event ~4 ms; full discovery reply ~290 ms; page interactive ~70 ms; JS 313 KB (95 KB gzip).
 - Bugs found and fixed by the new tests this phase: confirmation controls vanished after a vague reply while a preview was pending; phone layout overflowed when the chat tab opened; prices rendered as "₹249.5"; "make it cheaper" read as a quantity; SPA catch-all turned unknown-path POSTs into 405 instead of 404; quick prompts "meals"/"highly restaurants" parsed as dish names.
 
+## Phase 5 (objective: validate with a real model, independent benchmarks, release readiness)
+- **Baseline:** `b53da19` re-verified (365 backend, 62 Vitest, 10 Playwright pass; tag `v0.4.0`).
+- **Provider audit findings:** the model was being sent sanitised dish names (shop data) although the docs said it never saw shop data -> now only `{option_count, waiting_for_yes}`; replies over 8,000 characters rejected; list-valued text fields accepted; `option_index` needs an explicit option reference; nutrition/vegan requests recognised by a deterministic guard; fallback to rules is automatic in production but named (`<provider>->rules`) and counted, and disabled for evaluation (`Interpreter(fallback=False)`); `openai_compatible` accepted as an alias.
+- **Benchmarks (frozen, checksummed, `evals/validate_benchmarks.py`):** `heldout_v1` (50), `adversarial_v1` (27 chat + 13 pytest-backed), `heldout_v2` (30, written after the fixes), `demo_scenarios.json`. Runner: `--suite heldout_v1|heldout_v2|adversarial_v1|demo`; results in `evals/results/<suite>.<provider>.<model>.<timestamp>.{json,md}`.
+- **Real models:** Ollama `gemma3:27b` and `qwen3.8:27b`. First run `heldout_v1` intent: rules 46/50, gemma 27/50 (21 unusable outputs, list-valued `query`), qwen 46/50. Independent post-fix `heldout_v2` intent: rules 24/30, gemma 27/30, qwen 30/30. Adversarial: 0 duplicate / false-success / allergen violations everywhere; 1 flagged placement on both live models = scenario-label error (documented in EVALUATION.md). OpenAI-compatible: NOT RUN.
+- **Delivered:** `EVALUATION.md`, `docs/DEMO_SCRIPT.md` (every prompt run by `--suite demo`; rules, gemma, qwen pass), `docs/DEPLOYMENT.md`, `deploy/smoke.py` (23 checks; passes against plain uvicorn + external Postgres, incl. app-restart persistence), compose hardening (db/caddy restart policies, app bound to 127.0.0.1 by default, `host.docker.internal` mapping), Caddyfile that keeps SSE out of `encode`, `.github/workflows/ci.yml` (YAML parses; **has not run on GitHub**), reader fixes found by the demo ("The second one.", "Remove peanuts").
+- **Docker:** daemon socket still permission denied: image build, compose up, container health/SSE/MCP/persistence/restart: **NOT RUN**. HTTPS and cloud: **NOT RUN**.
+- **Tests now:** backend 403 passed, 0 failed, 0 skipped; Vitest 62; Playwright 10 (unchanged frontend; bundle identical).
+- **Performance (this machine, local):** GET /api/restaurants p50 10 ms (p95 48), dishes p50 13 ms, agent discovery reply p50 278 ms (p95 353) with rules, MCP search_restaurants p50 68 ms, get_menu p50 172 ms, first SSE event p50 2 ms; model interpretation p50 gemma 0.65 s, qwen 4.2 s (p95 17.6 s on heldout_v2); JS 313.57 kB / 96.10 kB gzip.
+- **Security checks:** `.env` ignored; no secret patterns in the diff since `v0.4.0` or in committed results; no key strings in the bundle; no `dangerouslySetInnerHTML`; no request/token/message text in agent logs; npm audit 0 (prod and all); pip-audit re-run on direct pins only (clean), full-tree resolution could not be repeated here (Phase 4's full-tree run was clean). Consent mutation test: weakening the yes rule yields 6 unauthorized placements in `adversarial_v1`, so the benchmark detects it.
+- Cost / token usage of any live model: not recorded.
+
 ## Last completed commit
 See `git log --oneline -1`. Pushed to origin/main.
 
 ## Next exact steps
+0. (Phase 5) Run `docker compose up --build -d` and `deploy/smoke.py` (incl. `--after-restart`) on a Docker-capable machine; confirm the `.github/workflows/ci.yml` jobs pass on GitHub; if all green and a deployment exists, tag `v1.0.0`.
 1. On a machine with Docker: `cp .env.example .env`, set POSTGRES_PASSWORD, `docker compose up --build`, open :8000, rerun `frontend` e2e with `E2E_PORT` pointed at it if desired.
 2. Pick a host (container host + managed Postgres, or any VM with compose), deploy, keep one worker, enable HTTPS, consider EVAL_TOKEN_ENABLED, then verify the hackathon's `POST /api/eval/token` + `/mcp` from outside.
 3. If a model is available: `LLM_MODEL=... python evals/runner.py --provider ollama` (or openai) and add the numbers to README honestly, including fallback counts.

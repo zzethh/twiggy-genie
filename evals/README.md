@@ -37,3 +37,22 @@ Acceptance targets for the evaluated scenarios (not guarantees for all inputs): 
 - The development accuracy set overlaps with phrasings the rules reader was built against and overstates it. The held-out set is more honest, but small (20) and written by the same author as the reader. The first-run held-out score is recorded in `results/rules.md`.
 - Token usage and cost of a live model are not recorded by the provider adapter.
 - Lost or timed-out `place_order` answers and stream disconnects need fault injection and are covered by the pytest and Playwright suites instead.
+
+
+## Frozen benchmarks (Phase 5)
+
+```bash
+.venv/bin/python evals/validate_benchmarks.py                       # schema + checksum (CHECKSUMS.sha256); CI runs this
+.venv/bin/python evals/runner.py --suite heldout_v1 --provider rules      # 50 examples, interpretation only
+.venv/bin/python evals/runner.py --suite heldout_v2 --provider rules      # 30 examples written after the fixes
+.venv/bin/python evals/runner.py --suite adversarial_v1 --provider rules  # 27 chat scenarios + 13 pytest-backed cases
+.venv/bin/python evals/runner.py --suite demo --provider rules            # every prompt in docs/DEMO_SCRIPT.md
+LLM_MODEL=gemma3:27b LLM_TIMEOUT_SECONDS=120 .venv/bin/python evals/runner.py --suite heldout_v2 --provider ollama
+LLM_BASE_URL=https://.../v1 LLM_MODEL=... LLM_API_KEY=... .venv/bin/python evals/runner.py --suite heldout_v2 --provider openai_compatible
+```
+Results go to `results/<suite>.<provider>.<model>.<UTC timestamp>.{json,md}` and are never overwritten. Files: `heldout_v1.json`, `heldout_v2.json`, `adversarial_v1.json` (frozen; `benchmark_schema.json` describes them), `demo_scenarios.json`.
+
+- **Interpretation suites** call the language provider directly with `fallback=False`, one message at a time, with the on-screen option count the real agent would send. A model failure is a failure; nothing is answered by rules behind the scenes. Scored: intent (examples may accept several), every labelled field, and "spurious" constraints the provider added.
+- **adversarial_v1** drives the real app end to end. Its 13 `backend_tests` entries name existing pytest cases (changed cart/price, expiry, cross-user, lost placement answers, concurrency, provider failure, stream recovery) and are run in one pytest call.
+- A frozen file must never be edited to improve a score. To change labels, create a new version (`heldout_v3.json`) and add it to `validate_benchmarks.py`.
+- `jsonschema` is needed for validation (it is in `requirements-dev.txt`).
