@@ -72,3 +72,9 @@ Owner performed Manual Deploy > Restart service on Render and reported the servi
 - MCP: `/mcp` without a token returns 401; with a fresh eval token a real MCP client lists exactly the eight tools and `search_restaurants` succeeds.
 - Tested application commit: `fd98994`. Everything committed after it is documentation only (this file, the checklist); the tag `v1.0.0-rc3` points at the documentation commit that records this result, not at a different build.
 - Still not covered: a long idle spin-down/cold start from a sleeping instance, and manual browser verification of the newest build (owner's manual run was on `f1626ab`).
+
+## Keepalive: observed behaviour (2026-12-27, supersedes the keepalive paragraph above)
+Runs seen on GitHub Actions: manual 2026-12-26 20:49 IST success; scheduled 00:22 IST success; scheduled 04:01 IST failure (2 min 10 s); scheduled 07:21 IST failure (2 min 12 s). GitHub fired the schedule every 3 to 4 hours instead of every 10 minutes, so the workflow cannot keep a free Render instance awake (it idles out after 15 minutes); at best it wakes it.
+The two failures ended after the six 20 s retries, so `/health/ready` kept answering with a non-200 for about 2 minutes. The run log does not record the HTTP codes, and the cause was not determined.
+Controlled cold-start measurement (this repository's tooling, not a browser): after 17 idle minutes the first `/health/ready` request returned 200 after 39.3 s, and the next one 200 in 0.85 s. A second cold hit earlier the same morning took 38.6 s for `/health/live`. So a cold start of about 40 s was reproduced; a failure lasting 2 minutes was not.
+Consequence for users and graders: the first request after idle can take about 40 s, and an unexplained longer delay occurred twice overnight. The keepalive is best effort and should not be relied on. No application change was made.
